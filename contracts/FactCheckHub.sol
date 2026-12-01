@@ -9,8 +9,8 @@ import "./ClaimCase.sol";
 /// @title FactCheckHub
 /// @notice Contrato principal do Lastro: factory de ClaimCase (um por alegacao), registro de
 ///         agencias credenciadas, reputacao on-chain e orquestracao da finalizacao dos casos.
-/// @dev RESPONSAVEL: Pessoa A. Implementados: administracao, leituras, paginacao e submitClaim.
-///      Ainda com TODO: finalizeCase, _applyReputation e _changeReputation (Etapa 4+5).
+/// @dev RESPONSAVEL: Pessoa A. Os cabecalhos @dev de cada funcao descrevem as regras
+///      (ver tambem docs/guia-do-projeto.md e docs/decisoes.md).
 contract FactCheckHub is IFactCheckHub {
     // =====================================================================
     //  ERROS (sugestao: use "revert NomeDoErro();" em vez de strings, economiza bytecode)
@@ -216,7 +216,12 @@ contract FactCheckHub is IFactCheckHub {
     ///      Os eventos CaseFinalized e StakeSettled sao emitidos pelo proprio ClaimCase;
     ///      aqui sai ReputationUpdated (via _changeReputation).
     function finalizeCase(bytes32 contentHash_) external caseExists(contentHash_) {
-        // TODO
+        IClaimCase claim = IClaimCase(caseOf[contentHash_]);
+        if (!claim.canFinalize()) revert CaseNotFinalizable();
+
+        claim.finalize();
+        _applyReputation(claim);
+        claim.settleStake();
     }
 
     // =====================================================================
@@ -306,17 +311,65 @@ contract FactCheckHub is IFactCheckHub {
     ///      - Reverted: autor +REP_AUTHOR_REVERTED (negativo); verdictsReverted++;
     ///        contestante +REP_CONTESTANT_WON.
     ///      - Inconclusive: sem mudanca de reputacao.
-    ///      - Em Upheld (com contestante) e Reverted, cada revisor reviewsDone++; se votou no
+    ///      - Em Upheld (com contestante) e Reverted, cada revisor QUE VOTOU tem reviewsDone++
+    ///        (decisao D14: membro do painel que nao votou nao conta); se votou no
     ///        finalVerdict: reviewsWithMajority++ e +REP_REVIEWER_MAJORITY.
     ///      - O autor tem verdictsPublished++ em todo caso finalizado (inclusive Inconclusive).
+    ///      Agencias descredenciadas tambem recebem os efeitos (D07: o historico continua delas).
     ///      Use _changeReputation para cada alteracao de pontuacao.
     function _applyReputation(IClaimCase claim) internal {
-        // TODO
+        Outcome result = claim.outcome();
+        address author = claim.author();
+        address contestant = claim.contestant();
+        AgencyInfo storage authorInfo = _agencies[author];
+
+        authorInfo.verdictsPublished++;
+        if (result == Outcome.Inconclusive) return;
+
+        if (result == Outcome.Upheld) {
+            authorInfo.verdictsUpheld++;
+            if (contestant == address(0)) {
+                _changeReputation(author, REP_AUTHOR_UPHELD_UNCONTESTED);
+                return; // sem contestacao nao ha painel
+            }
+            _changeReputation(author, REP_AUTHOR_UPHELD_CONTESTED);
+            _changeReputation(contestant, REP_CONTESTANT_LOST);
+        } else {
+            // Outcome.Reverted (finalize nunca deixa outcome == None)
+            authorInfo.verdictsReverted++;
+            _changeReputation(author, REP_AUTHOR_REVERTED);
+            _changeReputation(contestant, REP_CONTESTANT_WON);
+        }
+
+        _applyReviewersReputation(claim);
+    }
+
+    /// @dev Parte dos revisores em _applyReputation (so chamada em Upheld contestado e Reverted).
+    ///      Percorre o painel: quem nao votou (voteOf == None) e ignorado; quem votou tem
+    ///      reviewsDone++; quem votou no finalVerdict tem reviewsWithMajority++ e
+    ///      +REP_REVIEWER_MAJORITY. O painel tem no maximo panelSize (uint8) membros.
+    function _applyReviewersReputation(IClaimCase claim) internal {
+        Verdict winner = claim.finalVerdict();
+        address[] memory panel = claim.getPanel();
+
+        for (uint256 i = 0; i < panel.length; i++) {
+            Verdict vote = claim.voteOf(panel[i]);
+            if (vote == Verdict.None) continue;
+
+            AgencyInfo storage info = _agencies[panel[i]];
+            info.reviewsDone++;
+            if (vote == winner) {
+                info.reviewsWithMajority++;
+                _changeReputation(panel[i], REP_REVIEWER_MAJORITY);
+            }
+        }
     }
 
     /// @dev Soma "delta" (positivo ou negativo) a reputacao da agencia e emite ReputationUpdated
     ///      com o novo valor.
     function _changeReputation(address agency, int256 delta) internal {
-        // TODO
+        int256 newReputation = _agencies[agency].reputation + delta;
+        _agencies[agency].reputation = newReputation;
+        emit ReputationUpdated(agency, newReputation);
     }
 }

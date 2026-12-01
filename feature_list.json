@@ -151,7 +151,7 @@
       "responsavel": "A",
       "descricao": "_changeReputation e _applyReputation com as regras do guia (secao 7, D14)",
       "verificacao": ["pontuacao e contadores de autor, contestante e revisores conferidos nos 4 desfechos", "ReputationUpdated com o novo valor", "revisor que nao votou nao conta reviewsDone"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F17",
@@ -160,7 +160,7 @@
       "responsavel": "A",
       "descricao": "finalizeCase: canFinalize -> finalize -> reputacao -> settleStake",
       "verificacao": ["CaseNotFinalizable antes do prazo", "segunda finalizacao falha", "CaseFinalized, ReputationUpdated e StakeSettled no mesmo fluxo"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F18",
@@ -169,7 +169,7 @@
       "responsavel": "A",
       "descricao": "Integracao Hub <-> ClaimCase real, ponta a ponta (D20)",
       "verificacao": ["mantido sem contestacao", "contestacao rejeitada com divisao e saque", "revertido", "inconclusivo por quorum e por empate", "agencia revogada no meio do caso", "reputacao diferente de 100 preservada no recredenciamento"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F19",

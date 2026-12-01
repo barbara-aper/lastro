@@ -4,6 +4,17 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 01/dez/2026 — Etapa 4+5 (reputação, `finalizeCase` e integração)
+
+**Feito**
+- Hub: `finalizeCase` na ordem `canFinalize` → `finalize` → `_applyReputation` → `settleStake`.
+- Hub: `_applyReputation` (autor e contestante), `_applyReviewersReputation` (painel, só quem votou conta, D14) e `_changeReputation`.
+- `test/FactCheckHub.finalize.ts` (17 testes) com o ClaimCase real (D20): os quatro desfechos, caução dividida com resto e saques, painel incompleto, revisor que não votou, agências revogadas no meio do caso, recredenciamento preservando reputação 80 e reputação negativa.
+
+**Verificação:** `./init.sh` verde com 111 testes. Bytecode implantado: Hub 16.450 bytes, ClaimCase 8.994 bytes (limite 24.576).
+
+**Próximo passo:** confirmação da dupla para o marco "ClaimCase congelado" (F19) e Etapa 6 (deploy).
+
 ## 01/dez/2026 — Etapa 2+3 (paginação, `submitClaim` e URL canônica)
 
 **Feito**
