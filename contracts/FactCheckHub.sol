@@ -85,21 +85,21 @@ contract FactCheckHub is IFactCheckHub {
     /// @notice Restringe a funcao ao dono do Hub.
     /// @dev revert NotOwner se msg.sender != owner.
     modifier onlyOwner() {
-        // TODO
+        if (msg.sender != owner) revert NotOwner();
         _;
     }
 
     /// @notice Restringe a funcao a agencias atualmente credenciadas.
     /// @dev revert NotAccreditedAgency se !_agencies[msg.sender].accredited.
     modifier onlyAccredited() {
-        // TODO
+        if (!_agencies[msg.sender].accredited) revert NotAccreditedAgency();
         _;
     }
 
     /// @notice Exige que exista um caso para o contentHash informado.
     /// @dev revert ClaimNotFound se caseOf[contentHash_] == address(0).
     modifier caseExists(bytes32 contentHash_) {
-        // TODO
+        if (caseOf[contentHash_] == address(0)) revert ClaimNotFound();
         _;
     }
 
@@ -112,14 +112,19 @@ contract FactCheckHub is IFactCheckHub {
     ///      Valores tipicos para a demonstracao na Sepolia: janelas curtas (minutos) e
     ///      minStake pequeno (ex.: 0.001 ether), para dar para testar o fluxo inteiro.
     constructor(Config memory initialConfig) {
-        // TODO
+        _validateConfig(initialConfig);
+        owner = msg.sender;
+        config = initialConfig;
     }
 
     /// @notice Transfere a propriedade do Hub para outro endereco.
     /// @dev Modifier: onlyOwner. Requisito: newOwner != address(0) (ZeroAddress).
     ///      Evento: OwnershipTransferred.
     function transferOwnership(address newOwner) external onlyOwner {
-        // TODO
+        if (newOwner == address(0)) revert ZeroAddress();
+        address previousOwner = owner;
+        owner = newOwner;
+        emit OwnershipTransferred(previousOwner, newOwner);
     }
 
     /// @notice Credencia uma agencia, que passa a poder submeter alegacoes, contestar e revisar.
@@ -130,7 +135,20 @@ contract FactCheckHub is IFactCheckHub {
     ///      preserva reputacao e historico. Em ambos: accredited = true.
     ///      Evento: AgencyAccredited (e ReputationUpdated na primeira vez).
     function accreditAgency(address agency) external onlyOwner {
-        // TODO
+        if (agency == address(0)) revert ZeroAddress();
+        AgencyInfo storage info = _agencies[agency];
+        if (info.accredited) revert AlreadyAccredited();
+
+        info.accredited = true;
+        bool firstTime = info.accreditedAt == 0;
+        if (firstTime) {
+            info.accreditedAt = uint64(block.timestamp);
+            info.reputation = INITIAL_REPUTATION;
+            _agencyList.push(agency);
+        }
+
+        emit AgencyAccredited(agency);
+        if (firstTime) emit ReputationUpdated(agency, INITIAL_REPUTATION);
     }
 
     /// @notice Descredencia uma agencia.
@@ -140,7 +158,10 @@ contract FactCheckHub is IFactCheckHub {
     ///      modifiers do ClaimCase consultam isAccredited).
     ///      Evento: AgencyRevoked.
     function revokeAgency(address agency) external onlyOwner {
-        // TODO
+        AgencyInfo storage info = _agencies[agency];
+        if (!info.accredited) revert NotCurrentlyAccredited();
+        info.accredited = false;
+        emit AgencyRevoked(agency);
     }
 
     /// @notice Atualiza a configuracao do protocolo (vale apenas para casos criados depois).
@@ -148,7 +169,9 @@ contract FactCheckHub is IFactCheckHub {
     ///      reviewWindow > 0; panelSize > 0; minVotes > 0 e minVotes <= panelSize.
     ///      Evento: ConfigUpdated.
     function setConfig(Config calldata newConfig) external onlyOwner {
-        // TODO
+        _validateConfig(newConfig);
+        config = newConfig;
+        emit ConfigUpdated(newConfig);
     }
 
     // =====================================================================
@@ -195,13 +218,13 @@ contract FactCheckHub is IFactCheckHub {
     /// @notice Diz se um endereco e uma agencia atualmente credenciada (usada pelos ClaimCase).
     /// @dev Retorna _agencies[agency].accredited.
     function isAccredited(address agency) external view override returns (bool ok) {
-        // TODO
+        return _agencies[agency].accredited;
     }
 
     /// @notice Dados e reputacao de uma agencia.
     /// @dev Retorna _agencies[agency] (struct AgencyInfo).
     function getAgency(address agency) external view returns (AgencyInfo memory info) {
-        // TODO
+        return _agencies[agency];
     }
 
     /// @notice Quantidade de agencias ja credenciadas (inclui as descredenciadas).
@@ -230,8 +253,21 @@ contract FactCheckHub is IFactCheckHub {
     }
 
     // =====================================================================
-    //  FUNCOES INTERNAS (reputacao)
+    //  FUNCOES INTERNAS (configuracao e reputacao)
     // =====================================================================
+
+    /// @dev Regras de validacao comuns ao construtor e ao setConfig (revert InvalidConfig):
+    ///      contestationWindow > 0; reviewWindow > 0; panelSize > 0; 0 < minVotes <= panelSize.
+    ///      minStake pode ser 0 (o settleStake do ClaimCase trata caucao zero).
+    function _validateConfig(Config memory c) internal pure {
+        if (
+            c.contestationWindow == 0 ||
+            c.reviewWindow == 0 ||
+            c.panelSize == 0 ||
+            c.minVotes == 0 ||
+            c.minVotes > c.panelSize
+        ) revert InvalidConfig();
+    }
 
     /// @dev Aplica as regras de reputacao de um caso JA finalizado. Leia do claim: outcome(),
     ///      author(), contestant(), finalVerdict(), getPanel() e voteOf(revisor). Regras sugeridas

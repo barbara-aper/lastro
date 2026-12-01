@@ -155,3 +155,10 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Hardhat
+artifacts/
+cache/
+types/
+coverage.json
+ignition/deployments/chain-31337/
