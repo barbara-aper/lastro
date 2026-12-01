@@ -1,0 +1,337 @@
+{
+  "projeto": "Lastro",
+  "atualizado_em": "2026-12-01",
+  "como_usar": [
+    "Cada feature e uma unidade verificavel do projeto. 'etapa' liga a feature a docs/plano.md.",
+    "'passes' so vira true quando todos os itens de 'verificacao' estao cumpridos e ./init.sh passa.",
+    "Nunca apague features nem relaxe a verificacao para marcar como pronta; se o escopo mudar, registre em docs/decisoes.md.",
+    "Responsavel: A = Pessoa A (Hub, deploy, dApp), B = Pessoa B (ClaimCase), dupla = os dois."
+  ],
+  "features": [
+    {
+      "id": "F01",
+      "etapa": "0",
+      "area": "infra",
+      "responsavel": "A",
+      "descricao": "Ambiente Hardhat 3 com otimizador ligado e solc unico (0.8.28) em todos os perfis",
+      "verificacao": ["npx hardhat build compila sem erros", "npx tsc --noEmit sem erros"],
+      "passes": true
+    },
+    {
+      "id": "F02",
+      "etapa": "0",
+      "area": "infra",
+      "responsavel": "A",
+      "descricao": "Teste que garante FactCheckHub e ClaimCase abaixo de 24 KB (EIP-170)",
+      "verificacao": ["test/BytecodeSize.ts passa"],
+      "passes": true
+    },
+    {
+      "id": "F03",
+      "etapa": "1",
+      "area": "hub",
+      "responsavel": "A",
+      "descricao": "Modifiers do Hub: onlyOwner, onlyAccredited, caseExists",
+      "verificacao": ["reverts NotOwner, NotAccreditedAgency e ClaimNotFound testados em test/FactCheckHub.admin.ts"],
+      "passes": true
+    },
+    {
+      "id": "F04",
+      "etapa": "1",
+      "area": "hub",
+      "responsavel": "A",
+      "descricao": "Construtor e setConfig com validacao comum (D08)",
+      "verificacao": ["cada configuracao invalida reverte InvalidConfig", "minVotes == panelSize e minStake = 0 aceitos", "ConfigUpdated emitido"],
+      "passes": true
+    },
+    {
+      "id": "F05",
+      "etapa": "1",
+      "area": "hub",
+      "responsavel": "A",
+      "descricao": "transferOwnership em um passo (D09)",
+      "verificacao": ["NotOwner e ZeroAddress testados", "OwnershipTransferred emitido", "poder de administracao passa para o novo dono"],
+      "passes": true
+    },
+    {
+      "id": "F06",
+      "etapa": "1",
+      "area": "hub",
+      "responsavel": "A",
+      "descricao": "accreditAgency e revokeAgency preservando historico (D07); isAccredited e getAgency",
+      "verificacao": ["primeiro credenciamento: reputacao 100, entra na lista, AgencyAccredited + ReputationUpdated", "recredenciamento nao duplica a lista nem altera accreditedAt", "revogacao preserva dados e emite AgencyRevoked"],
+      "observacao": "A preservacao de uma reputacao diferente de 100 no recredenciamento e verificada em F18.",
+      "passes": true
+    },
+    {
+      "id": "F07",
+      "etapa": "B",
+      "area": "claimcase",
+      "responsavel": "B",
+      "descricao": "Ciclo do caso: publishVerdict, contest, joinPanel, castVote, com os 9 modifiers",
+      "verificacao": ["testes de acesso, estado, prazos e eventos em test/ClaimCase.ts"],
+      "passes": true
+    },
+    {
+      "id": "F08",
+      "etapa": "B",
+      "area": "claimcase",
+      "responsavel": "B",
+      "descricao": "canFinalize e finalize com as regras de apuracao (D04)",
+      "verificacao": ["sem contestacao, sem quorum, maioria, reversao e empate testados", "canFinalize false depois de Finalized"],
+      "passes": true
+    },
+    {
+      "id": "F09",
+      "etapa": "B",
+      "area": "claimcase",
+      "responsavel": "B",
+      "descricao": "settleStake e withdraw por pull payment com trava de reentrancia (D05)",
+      "verificacao": ["devolucao ao contestante, divisao com resto ao primeiro, saque e destinatario que rejeita ETH testados"],
+      "passes": true
+    },
+    {
+      "id": "F10",
+      "etapa": "C",
+      "area": "claimcase",
+      "responsavel": "A",
+      "descricao": "Agencia descredenciada nao publica veredito nem vota (D10)",
+      "verificacao": ["autor descredenciado: publishVerdict reverte NotAccredited", "revisor descredenciado: castVote reverte NotAccredited"],
+      "passes": true
+    },
+    {
+      "id": "F11",
+      "etapa": "C",
+      "area": "claimcase",
+      "responsavel": "A",
+      "descricao": "Regra de canFinalize em _canFinalize interna, usada por finalize (D11)",
+      "verificacao": ["testes de canFinalize e finalize continuam passando"],
+      "passes": true
+    },
+    {
+      "id": "F12",
+      "etapa": "C",
+      "area": "testes",
+      "responsavel": "A",
+      "descricao": "Todos os testes escritos em portugues (D15)",
+      "verificacao": ["describe/it e comentarios de test/*.ts em portugues"],
+      "passes": true
+    },
+    {
+      "id": "F13",
+      "etapa": "2+3",
+      "area": "hub",
+      "responsavel": "A",
+      "descricao": "Leituras paginadas: agenciesCount, listAgencies, casesCount, listCases",
+      "verificacao": ["lista vazia, limit 0, offset alem do fim, pagina parcial, pagina exata e lista completa testados para agencias e casos"],
+      "passes": false
+    },
+    {
+      "id": "F14",
+      "etapa": "2+3",
+      "area": "shared",
+      "responsavel": "A",
+      "descricao": "shared/canonical-url.js: normalizacao de URL (D13, D21)",
+      "verificacao": ["cada regra de D13 testada", "hash de uma URL de referencia conferido contra valor fixo"],
+      "passes": false
+    },
+    {
+      "id": "F15",
+      "etapa": "2+3",
+      "area": "hub",
+      "responsavel": "A",
+      "descricao": "submitClaim: factory que cria um ClaimCase por alegacao (D01, D02)",
+      "verificacao": ["reverte InvalidContentHash, EmptySnapshotCid e ClaimAlreadyExists(endereco)", "caseOf, casesCount e listCases atualizados", "ClaimSubmitted com argumentos corretos", "caso criado tem hub, author, contentHash e config corretos", "F02 continua passando com o bytecode do ClaimCase embutido"],
+      "passes": false
+    },
+    {
+      "id": "F16",
+      "etapa": "4+5",
+      "area": "hub",
+      "responsavel": "A",
+      "descricao": "_changeReputation e _applyReputation com as regras do guia (secao 7, D14)",
+      "verificacao": ["pontuacao e contadores de autor, contestante e revisores conferidos nos 4 desfechos", "ReputationUpdated com o novo valor", "revisor que nao votou nao conta reviewsDone"],
+      "passes": false
+    },
+    {
+      "id": "F17",
+      "etapa": "4+5",
+      "area": "hub",
+      "responsavel": "A",
+      "descricao": "finalizeCase: canFinalize -> finalize -> reputacao -> settleStake",
+      "verificacao": ["CaseNotFinalizable antes do prazo", "segunda finalizacao falha", "CaseFinalized, ReputationUpdated e StakeSettled no mesmo fluxo"],
+      "passes": false
+    },
+    {
+      "id": "F18",
+      "etapa": "4+5",
+      "area": "integracao",
+      "responsavel": "A",
+      "descricao": "Integracao Hub <-> ClaimCase real, ponta a ponta (D20)",
+      "verificacao": ["mantido sem contestacao", "contestacao rejeitada com divisao e saque", "revertido", "inconclusivo por quorum e por empate", "agencia revogada no meio do caso", "reputacao diferente de 100 preservada no recredenciamento"],
+      "passes": false
+    },
+    {
+      "id": "F19",
+      "etapa": "marco",
+      "area": "claimcase",
+      "responsavel": "dupla",
+      "descricao": "Marco: ClaimCase congelado antes do deploy na Sepolia",
+      "verificacao": ["dupla confirma que o ClaimCase nao muda mais"],
+      "passes": false
+    },
+    {
+      "id": "F20",
+      "etapa": "6",
+      "area": "deploy",
+      "responsavel": "A",
+      "descricao": "scripts/deploy.ts no molde boilerplate (D18): implanta o Hub e grava ABI e endereco para o front",
+      "verificacao": ["deploy em no local (npx hardhat node) funciona", "ABI e endereco gravados no frontend"],
+      "passes": false
+    },
+    {
+      "id": "F21",
+      "etapa": "6",
+      "area": "deploy",
+      "responsavel": "A",
+      "descricao": "Script de credenciamento das agencias da demo",
+      "verificacao": ["credencia uma lista de enderecos e confere isAccredited"],
+      "passes": false
+    },
+    {
+      "id": "F22",
+      "etapa": "6",
+      "area": "deploy",
+      "responsavel": "A",
+      "descricao": "Hub implantado na Sepolia com a configuracao da demo (D17) e 3 agencias credenciadas",
+      "verificacao": ["endereco registrado no README", "config() e isAccredited conferidos na Sepolia"],
+      "passes": false
+    },
+    {
+      "id": "F23",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Conexao de carteira (MetaMask) e checagem de rede",
+      "verificacao": ["conecta, mostra o endereco e avisa se a rede estiver errada"],
+      "passes": false
+    },
+    {
+      "id": "F24",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Consulta por URL com linha do tempo reconstruida a partir dos logs filtrados por contentHash",
+      "verificacao": ["submissao, veredito, contestacao, votos e resultado aparecem em ordem para um caso de teste"],
+      "passes": false
+    },
+    {
+      "id": "F25",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Feed ao vivo de novas checagens e vereditos (listeners ethers.js)",
+      "verificacao": ["novo ClaimSubmitted/VerdictPublished aparece sem recarregar a pagina"],
+      "passes": false
+    },
+    {
+      "id": "F26",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Ranking de reputacao atualizado ao vivo",
+      "verificacao": ["ReputationUpdated reordena o ranking sem recarregar"],
+      "passes": false
+    },
+    {
+      "id": "F27",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Alertas: veredito da agencia conectada foi contestado; convocacao do painel",
+      "verificacao": ["VerdictContested gera alerta para o autor conectado", "VerdictContested gera convite para agencias elegiveis"],
+      "passes": false
+    },
+    {
+      "id": "F28",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Contagem regressiva dos prazos de contestacao e de revisao",
+      "verificacao": ["contador inicia na publicacao/contestacao e zera no prazo"],
+      "passes": false
+    },
+    {
+      "id": "F29",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Acoes do caso: submeter e publicar (fluxo guiado do autor, D12), contestar, entrar no painel, votar, finalizar e sacar",
+      "verificacao": ["fluxo completo executado pela interface em no local", "casos em Open destacados como aguardando veredito"],
+      "passes": false
+    },
+    {
+      "id": "F30",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Painel do dono: credenciar, descredenciar e alterar configuracao",
+      "verificacao": ["visivel so para o dono", "acoes refletidas nos eventos"],
+      "passes": false
+    },
+    {
+      "id": "F31",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Exportar o veredito no formato ClaimReview (schema.org, JSON-LD)",
+      "verificacao": ["JSON-LD gerado para um caso finalizado com veredito, autor, URL e data"],
+      "passes": false
+    },
+    {
+      "id": "F32",
+      "etapa": "8",
+      "area": "docs",
+      "responsavel": "A",
+      "descricao": "README com arquitetura, decisoes, limitacoes, enderecos na Sepolia, link da dApp e como rodar",
+      "verificacao": ["clone limpo + ./init.sh passa seguindo o README"],
+      "passes": false
+    },
+    {
+      "id": "F33",
+      "etapa": "8",
+      "area": "deploy",
+      "responsavel": "A",
+      "descricao": "dApp acessivel via http (D23)",
+      "verificacao": ["URL publica abre a dApp conectada ao Hub na Sepolia"],
+      "passes": false
+    },
+    {
+      "id": "F34",
+      "etapa": "marco",
+      "area": "entrega",
+      "responsavel": "dupla",
+      "descricao": "Video de 2 a 3 min demonstrando os testes unitarios",
+      "verificacao": ["video gravado com npx hardhat test passando"],
+      "passes": false
+    },
+    {
+      "id": "F35",
+      "etapa": "marco",
+      "area": "entrega",
+      "responsavel": "dupla",
+      "descricao": "Envio da Entrega 2 pelo Forms ate 03/dez/2026 17h",
+      "verificacao": ["formulario enviado com endereco na Sepolia, link da dApp, repositorio e video"],
+      "passes": false
+    },
+    {
+      "id": "F36",
+      "etapa": "marco",
+      "area": "entrega",
+      "responsavel": "dupla",
+      "descricao": "Apresentacao de 4 a 5 min (Entrega 3) agendada e realizada",
+      "verificacao": ["horario agendado na planilha da disciplina"],
+      "passes": false
+    }
+  ]
+}
