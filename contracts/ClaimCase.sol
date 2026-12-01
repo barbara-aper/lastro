@@ -33,6 +33,7 @@ contract ClaimCase is IClaimCase {
     error AlreadySettled();            // caucao ja liquidada
     error NothingToWithdraw();         // sem saldo em credits
     error TransferFailed();            // envio de ETH falhou
+    error ReentrantWithdrawal();       // saque reentrante
 
     // =====================================================================
     //  ESTADO
@@ -73,6 +74,7 @@ contract ClaimCase is IClaimCase {
     // --- caucao (padrao pull: cada beneficiario saca o seu) ---
     mapping(address => uint256) public credits;
     bool public stakeSettled;
+    bool private _withdrawalInProgress;
 
     // =====================================================================
     //  EVENTOS (ja declarados: so falta emitir nos lugares certos)
@@ -108,42 +110,42 @@ contract ClaimCase is IClaimCase {
     /// @notice Restringe a funcao ao FactCheckHub que criou este caso.
     /// @dev require/revert NotHub se msg.sender != address(hub).
     modifier onlyHub() {
-        // TODO
+        if (msg.sender != address(hub)) revert NotHub();
         _;
     }
 
     /// @notice Restringe a funcao a agencia autora do caso.
     /// @dev revert NotAuthor se msg.sender != author.
     modifier onlyAuthor() {
-        // TODO
+        if (msg.sender != author) revert NotAuthor();
         _;
     }
 
     /// @notice Exige que o chamador seja uma agencia credenciada no Hub.
     /// @dev Chama hub.isAccredited(msg.sender); revert NotAccredited se false.
     modifier onlyAccreditedAgency() {
-        // TODO
+        if (!hub.isAccredited(msg.sender)) revert NotAccredited();
         _;
     }
 
     /// @notice Impede o autor do caso de executar a funcao (ex.: contestar o proprio veredito).
     /// @dev revert AuthorNotAllowed se msg.sender == author.
     modifier notAuthor() {
-        // TODO
+        if (msg.sender == author) revert AuthorNotAllowed();
         _;
     }
 
     /// @notice Impede quem esta envolvido no caso (autor ou contestante) de entrar no painel.
     /// @dev revert AuthorNotAllowed se msg.sender == author ou msg.sender == contestant.
     modifier notInvolved() {
-        // TODO
+        if (msg.sender == author || msg.sender == contestant) revert AuthorNotAllowed();
         _;
     }
 
     /// @notice Exige que o caso esteja em um estado especifico.
     /// @dev revert WrongState(state) se state != expected.
     modifier inState(CaseState expected) {
-        // TODO
+        if (state != expected) revert WrongState(state);
         _;
     }
 
@@ -151,21 +153,23 @@ contract ClaimCase is IClaimCase {
     /// @dev Valido se block.timestamp < publishedAt + config.contestationWindow;
     ///      senao revert ContestationWindowClosed.
     modifier withinContestationWindow() {
-        // TODO
+        if (block.timestamp >= uint256(publishedAt) + config.contestationWindow) {
+            revert ContestationWindowClosed();
+        }
         _;
     }
 
     /// @notice Exige que o prazo de revisao ainda nao tenha acabado.
     /// @dev Valido se block.timestamp < reviewDeadline; senao revert ReviewDeadlinePassed.
     modifier beforeReviewDeadline() {
-        // TODO
+        if (block.timestamp >= reviewDeadline) revert ReviewDeadlinePassed();
         _;
     }
 
     /// @notice Restringe a funcao aos membros do painel de revisao.
     /// @dev revert NotPanelMember se !isPanelMember[msg.sender].
     modifier onlyPanelMember() {
-        // TODO
+        if (!isPanelMember[msg.sender]) revert NotPanelMember();
         _;
     }
 
@@ -184,7 +188,12 @@ contract ClaimCase is IClaimCase {
         address author_,
         Config memory config_
     ) {
-        // TODO
+        hub = IFactCheckHub(hub_);
+        contentHash = contentHash_;
+        snapshotCid = snapshotCid_;
+        author = author_;
+        config = config_;
+        state = CaseState.Open;
     }
 
     // =====================================================================
@@ -202,7 +211,15 @@ contract ClaimCase is IClaimCase {
         onlyAuthor
         inState(CaseState.Open)
     {
-        // TODO
+        if (verdict == Verdict.None) revert InvalidVerdict();
+        if (bytes(reportCid_).length == 0) revert EmptyCid();
+
+        originalVerdict = verdict;
+        reportCid = reportCid_;
+        publishedAt = uint64(block.timestamp);
+        state = CaseState.Published;
+
+        emit VerdictPublished(contentHash, msg.sender, verdict, reportCid_);
     }
 
     /// @notice Outra agencia credenciada contesta o veredito depositando a caucao (msg.value).
@@ -220,7 +237,16 @@ contract ClaimCase is IClaimCase {
         inState(CaseState.Published)
         withinContestationWindow
     {
-        // TODO
+        if (msg.value < config.minStake) revert InsufficientStake();
+        if (bytes(justificationCid_).length == 0) revert EmptyCid();
+
+        contestant = msg.sender;
+        stake = msg.value;
+        contestationCid = justificationCid_;
+        reviewDeadline = uint64(block.timestamp) + config.reviewWindow;
+        state = CaseState.Contested;
+
+        emit VerdictContested(contentHash, msg.sender, msg.value, justificationCid_);
     }
 
     /// @notice Uma agencia credenciada e nao envolvida se voluntaria para o painel de revisao.
@@ -237,7 +263,17 @@ contract ClaimCase is IClaimCase {
         inState(CaseState.Contested)
         beforeReviewDeadline
     {
-        // TODO
+        if (isPanelMember[msg.sender]) revert AlreadyInPanel();
+        if (_panel.length >= config.panelSize) revert PanelIsFull();
+
+        _panel.push(msg.sender);
+        isPanelMember[msg.sender] = true;
+
+        if (_panel.length == config.panelSize) {
+            state = CaseState.InReview;
+        }
+
+        emit PanelJoined(contentHash, msg.sender, uint8(_panel.length));
     }
 
     /// @notice Um membro do painel vota em um dos cinco vereditos.
@@ -251,7 +287,14 @@ contract ClaimCase is IClaimCase {
         inState(CaseState.InReview)
         beforeReviewDeadline
     {
-        // TODO
+        if (vote == Verdict.None) revert InvalidVerdict();
+        if (_votes[msg.sender] != Verdict.None) revert AlreadyVoted();
+
+        _votes[msg.sender] = vote;
+        _tally[vote] += 1;
+        votesCast += 1;
+
+        emit ReviewVoteCast(contentHash, msg.sender, vote);
     }
 
     /// @notice Informa se o caso ja pode ser finalizado (usado pelo Hub antes de chamar finalize()).
@@ -262,7 +305,16 @@ contract ClaimCase is IClaimCase {
     ///          votesCast == config.panelSize em InReview).
     ///      Retorna false em Open e SEMPRE false em Finalized (impede finalizar duas vezes).
     function canFinalize() external view override returns (bool ready) {
-        // TODO
+        if (state == CaseState.Published) {
+            return block.timestamp >= uint256(publishedAt) + config.contestationWindow;
+        }
+
+        if (state == CaseState.Contested || state == CaseState.InReview) {
+            return block.timestamp >= reviewDeadline
+                || (state == CaseState.InReview && votesCast == config.panelSize);
+        }
+
+        return false;
     }
 
     /// @notice Encerra o caso: apura o resultado, define o veredito final e muda para Finalized.
@@ -278,7 +330,31 @@ contract ClaimCase is IClaimCase {
     ///      Efeitos: grava finalVerdict e outcome; state = CaseState.Finalized.
     ///      Evento: CaseFinalized. NAO move ETH (isso e do settleStake).
     function finalize() external override onlyHub {
-        // TODO
+        if (!this.canFinalize()) revert CannotFinalizeYet();
+
+        if (contestant == address(0)) {
+            finalVerdict = originalVerdict;
+            outcome = Outcome.Upheld;
+        } else if (votesCast < config.minVotes) {
+            finalVerdict = originalVerdict;
+            outcome = Outcome.Inconclusive;
+        } else {
+            (Verdict winner, bool tie) = _tallyWinner();
+
+            if (tie) {
+                finalVerdict = originalVerdict;
+                outcome = Outcome.Inconclusive;
+            } else if (winner == originalVerdict) {
+                finalVerdict = originalVerdict;
+                outcome = Outcome.Upheld;
+            } else {
+                finalVerdict = winner;
+                outcome = Outcome.Reverted;
+            }
+        }
+
+        state = CaseState.Finalized;
+        emit CaseFinalized(contentHash, finalVerdict, outcome);
     }
 
     /// @notice Distribui a caucao entre os beneficiarios, gerando creditos para saque.
@@ -290,7 +366,39 @@ contract ClaimCase is IClaimCase {
     ///      para o primeiro desses revisores. Nenhum ETH sai do contrato aqui (padrao pull).
     ///      Efeitos: stakeSettled = true. Evento: StakeSettled.
     function settleStake() external override onlyHub inState(CaseState.Finalized) {
-        // TODO
+        if (stakeSettled) revert AlreadySettled();
+
+        stakeSettled = true;
+
+        if (contestant != address(0) && stake != 0) {
+            if (outcome == Outcome.Reverted || outcome == Outcome.Inconclusive) {
+                credits[contestant] += stake;
+            } else if (outcome == Outcome.Upheld) {
+                uint256 winningVotes;
+                for (uint256 i = 0; i < _panel.length; i++) {
+                    if (_votes[_panel[i]] == finalVerdict) {
+                        winningVotes++;
+                    }
+                }
+
+                uint256 reviewerShare = stake / winningVotes;
+                uint256 remainder = stake % winningVotes;
+                bool firstWinner = true;
+
+                for (uint256 i = 0; i < _panel.length; i++) {
+                    address reviewer = _panel[i];
+                    if (_votes[reviewer] == finalVerdict) {
+                        credits[reviewer] += reviewerShare;
+                        if (firstWinner) {
+                            credits[reviewer] += remainder;
+                            firstWinner = false;
+                        }
+                    }
+                }
+            }
+        }
+
+        emit StakeSettled(contentHash, stake, outcome);
     }
 
     /// @notice Saca os creditos do chamador (reembolso de caucao ou recompensa de revisor).
@@ -301,7 +409,19 @@ contract ClaimCase is IClaimCase {
     ///      reentrancia simples (flag booleana) por seguranca.
     ///      Evento: Withdrawn.
     function withdraw() external {
-        // TODO
+        if (_withdrawalInProgress) revert ReentrantWithdrawal();
+
+        uint256 amount = credits[msg.sender];
+        if (amount == 0) revert NothingToWithdraw();
+
+        credits[msg.sender] = 0;
+        _withdrawalInProgress = true;
+
+        (bool success,) = payable(msg.sender).call{value: amount}("");
+        if (!success) revert TransferFailed();
+
+        _withdrawalInProgress = false;
+        emit Withdrawn(msg.sender, amount);
     }
 
     // =====================================================================
@@ -311,13 +431,13 @@ contract ClaimCase is IClaimCase {
     /// @notice Lista os enderecos do painel de revisao, na ordem de entrada.
     /// @dev Retorna a copia de _panel.
     function getPanel() external view override returns (address[] memory panel) {
-        // TODO
+        return _panel;
     }
 
     /// @notice Voto de um revisor (Verdict.None se ainda nao votou ou nao e do painel).
     /// @dev Retorna _votes[reviewer].
     function voteOf(address reviewer) external view override returns (Verdict vote) {
-        // TODO
+        return _votes[reviewer];
     }
 
     /// @notice Resumo completo do caso em uma unica chamada (evita varias leituras na interface).
@@ -325,7 +445,25 @@ contract ClaimCase is IClaimCase {
     ///      contestationEndsAt = publishedAt + config.contestationWindow (0 se publishedAt == 0);
     ///      panelCount = _panel.length.
     function getSummary() external view override returns (CaseSummary memory summary) {
-        // TODO
+        summary = CaseSummary({
+            claimCase: address(this),
+            contentHash: contentHash,
+            author: author,
+            state: state,
+            originalVerdict: originalVerdict,
+            finalVerdict: finalVerdict,
+            outcome: outcome,
+            contestant: contestant,
+            stake: stake,
+            publishedAt: publishedAt,
+            contestationEndsAt: publishedAt == 0 ? 0 : publishedAt + config.contestationWindow,
+            reviewDeadline: reviewDeadline,
+            panelCount: uint8(_panel.length),
+            votesCast: votesCast,
+            snapshotCid: snapshotCid,
+            reportCid: reportCid,
+            contestationCid: contestationCid
+        });
     }
 
     // =====================================================================
@@ -336,6 +474,19 @@ contract ClaimCase is IClaimCase {
     ///      de um veredito empata na maior contagem (nesse caso winner nao deve ser usado).
     ///      Usada por finalize().
     function _tallyWinner() internal view returns (Verdict winner, bool tie) {
-        // TODO
+        uint8 highestVotes;
+
+        for (uint8 i = uint8(Verdict.True); i <= uint8(Verdict.Unsupported); i++) {
+            Verdict verdict = Verdict(i);
+            uint8 voteCount = _tally[verdict];
+
+            if (voteCount > highestVotes) {
+                highestVotes = voteCount;
+                winner = verdict;
+                tie = false;
+            } else if (voteCount != 0 && voteCount == highestVotes) {
+                tie = true;
+            }
+        }
     }
 }
