@@ -201,7 +201,9 @@ contract ClaimCase is IClaimCase {
     // =====================================================================
 
     /// @notice A agencia autora publica o veredito e abre a janela de contestacao.
-    /// @dev Modifiers: onlyAuthor, inState(CaseState.Open).
+    /// @dev Modifiers: onlyAuthor, onlyAccreditedAgency, inState(CaseState.Open).
+    ///      onlyAccreditedAgency: um autor descredenciado no Hub perde o direito de publicar
+    ///      (decisao 7 do guia: descredenciar tira a permissao para novas acoes).
     ///      Requisitos: verdict != Verdict.None (InvalidVerdict); reportCid_ nao vazio (EmptyCid).
     ///      Efeitos: grava originalVerdict e reportCid; publishedAt = block.timestamp;
     ///      state = CaseState.Published.
@@ -209,6 +211,7 @@ contract ClaimCase is IClaimCase {
     function publishVerdict(Verdict verdict, string calldata reportCid_)
         external
         onlyAuthor
+        onlyAccreditedAgency
         inState(CaseState.Open)
     {
         if (verdict == Verdict.None) revert InvalidVerdict();
@@ -277,13 +280,16 @@ contract ClaimCase is IClaimCase {
     }
 
     /// @notice Um membro do painel vota em um dos cinco vereditos.
-    /// @dev Modifiers: onlyPanelMember, inState(CaseState.InReview), beforeReviewDeadline.
+    /// @dev Modifiers: onlyPanelMember, onlyAccreditedAgency, inState(CaseState.InReview),
+    ///      beforeReviewDeadline.
+    ///      onlyAccreditedAgency: um revisor descredenciado depois de entrar no painel nao vota mais.
     ///      Requisitos: vote != Verdict.None (InvalidVerdict); membro ainda nao votou (AlreadyVoted).
     ///      Efeitos: _votes[msg.sender] = vote; _tally[vote] += 1; votesCast += 1.
     ///      Evento: ReviewVoteCast.
     function castVote(Verdict vote)
         external
         onlyPanelMember
+        onlyAccreditedAgency
         inState(CaseState.InReview)
         beforeReviewDeadline
     {
@@ -304,7 +310,13 @@ contract ClaimCase is IClaimCase {
     ///      (b) state e Contested ou InReview e (block.timestamp >= reviewDeadline OU
     ///          votesCast == config.panelSize em InReview).
     ///      Retorna false em Open e SEMPRE false em Finalized (impede finalizar duas vezes).
+    ///      A regra fica em _canFinalize para que finalize() a use sem chamada externa.
     function canFinalize() external view override returns (bool ready) {
+        return _canFinalize();
+    }
+
+    /// @dev Regras de canFinalize (ver acima). Interna para ser reutilizada por finalize().
+    function _canFinalize() internal view returns (bool) {
         if (state == CaseState.Published) {
             return block.timestamp >= uint256(publishedAt) + config.contestationWindow;
         }
@@ -330,7 +342,7 @@ contract ClaimCase is IClaimCase {
     ///      Efeitos: grava finalVerdict e outcome; state = CaseState.Finalized.
     ///      Evento: CaseFinalized. NAO move ETH (isso e do settleStake).
     function finalize() external override onlyHub {
-        if (!this.canFinalize()) revert CannotFinalizeYet();
+        if (!_canFinalize()) revert CannotFinalizeYet();
 
         if (contestant == address(0)) {
             finalVerdict = originalVerdict;

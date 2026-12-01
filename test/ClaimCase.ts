@@ -3,13 +3,18 @@ import { network } from "hardhat";
 
 const { ethers, networkHelpers } = await network.create();
 
-describe("ClaimCase initialization and reads", function () {
-  async function deployCase() {
+// Testes unitarios do ClaimCase isolado. O Hub e substituido pelo MockClaimCaseHub
+// (test/MockClaimCaseHub.sol), que permite credenciar agencias e chamar finalize/settleStake.
+// Valores dos enums: Verdict 0=None 1=True 2=False 3=Misleading; CaseState 0=Open 1=Published
+// 2=Contested 3=InReview 4=Finalized; Outcome 1=Upheld 2=Reverted 3=Inconclusive.
+describe("ClaimCase - ciclo de vida, apuracao e caucao", function () {
+  async function implantarCaso() {
     const [, author, reviewer, other, reviewer2, reviewer3] = await ethers.getSigners();
     const hub = await ethers.deployContract("MockClaimCaseHub");
     await hub.waitForDeployment();
     const contentHash = ethers.keccak256(ethers.toUtf8Bytes("https://example.com/article"));
     const snapshotCid = "bafybeigdyrzt";
+    // [contestationWindow, reviewWindow, minStake, panelSize, minVotes]
     const config = [60n, 120n, 100n, 3n, 2n];
     const claimCase = await ethers.deployContract("ClaimCase", [
       await hub.getAddress(),
@@ -18,6 +23,8 @@ describe("ClaimCase initialization and reads", function () {
       author.address,
       config,
     ]);
+    // No fluxo real so agencia credenciada submete alegacao, entao o autor comeca credenciado.
+    await hub.setAccredited(author.address, true);
 
     return {
       claimCase,
@@ -33,16 +40,18 @@ describe("ClaimCase initialization and reads", function () {
     };
   }
 
-  async function prepareContestedCase(stake = 100n) {
-    const setup = await deployCase();
+  // Veredito publicado e contestado por "reviewer" (que vira o contestante).
+  async function prepararCasoContestado(stake = 100n) {
+    const setup = await implantarCaso();
     await setup.claimCase.connect(setup.author).publishVerdict(1, "report-cid");
     await setup.hub.setAccredited(setup.reviewer.address, true);
     await setup.claimCase.connect(setup.reviewer).contest("reason-cid", { value: stake });
     return setup;
   }
 
-  async function fillPanel(stake = 100n) {
-    const setup = await prepareContestedCase(stake);
+  // Caso contestado com o painel completo (3 revisores), ja em InReview.
+  async function preencherPainel(stake = 100n) {
+    const setup = await prepararCasoContestado(stake);
     const panelReviewers = [setup.other, setup.reviewer2, setup.reviewer3];
 
     for (const reviewer of panelReviewers) {
@@ -53,8 +62,8 @@ describe("ClaimCase initialization and reads", function () {
     return { ...setup, panelReviewers };
   }
 
-  async function castPanelVotes(
-    setup: Awaited<ReturnType<typeof fillPanel>>,
+  async function votarNoPainel(
+    setup: Awaited<ReturnType<typeof preencherPainel>>,
     votes: number[],
   ) {
     for (let i = 0; i < votes.length; i++) {
@@ -62,8 +71,8 @@ describe("ClaimCase initialization and reads", function () {
     }
   }
 
-  it("stores the constructor arguments and starts open", async function () {
-    const { claimCase, hub, author, contentHash, snapshotCid, config } = await deployCase();
+  it("guarda os argumentos do construtor e comeca em Open", async function () {
+    const { claimCase, hub, author, contentHash, snapshotCid, config } = await implantarCaso();
 
     expect(await claimCase.hub()).to.equal(await hub.getAddress());
     expect(await claimCase.contentHash()).to.equal(contentHash);
@@ -73,15 +82,15 @@ describe("ClaimCase initialization and reads", function () {
     expect(await claimCase.config()).to.deep.equal(config);
   });
 
-  it("returns an empty panel and None for an address without a vote", async function () {
-    const { claimCase, reviewer } = await deployCase();
+  it("devolve painel vazio e None para quem nao votou", async function () {
+    const { claimCase, reviewer } = await implantarCaso();
 
     expect(await claimCase.getPanel()).to.deep.equal([]);
     expect(await claimCase.voteOf(reviewer.address)).to.equal(0n);
   });
 
-  it("returns the complete initial summary", async function () {
-    const { claimCase, author, contentHash, snapshotCid } = await deployCase();
+  it("devolve o resumo inicial completo", async function () {
+    const { claimCase, author, contentHash, snapshotCid } = await implantarCaso();
     const summary = await claimCase.getSummary();
 
     expect(summary.claimCase).to.equal(await claimCase.getAddress());
@@ -103,8 +112,8 @@ describe("ClaimCase initialization and reads", function () {
     expect(summary.contestationCid).to.equal("");
   });
 
-  it("validates and publishes the author's verdict", async function () {
-    const { claimCase, author, other, contentHash } = await deployCase();
+  it("valida e publica o veredito do autor", async function () {
+    const { claimCase, author, other, contentHash } = await implantarCaso();
 
     await expect(claimCase.connect(other).publishVerdict(1, "report-cid"))
       .to.be.revertedWithCustomError(claimCase, "NotAuthor");
@@ -126,13 +135,21 @@ describe("ClaimCase initialization and reads", function () {
     expect(summary.contestationEndsAt).to.equal(publishedAt + 60n);
   });
 
-  it("requires accreditation, excludes the author, and checks the expected state", async function () {
-    const { claimCase, hub, author, reviewer } = await deployCase();
+  it("impede autor descredenciado de publicar o veredito", async function () {
+    const { claimCase, hub, author } = await implantarCaso();
+    await hub.setAccredited(author.address, false);
+
+    await expect(claimCase.connect(author).publishVerdict(1, "report-cid"))
+      .to.be.revertedWithCustomError(claimCase, "NotAccredited");
+    expect(await claimCase.state()).to.equal(0n);
+  });
+
+  it("contestacao exige credenciamento, exclui o autor e confere o estado", async function () {
+    const { claimCase, hub, author, reviewer } = await implantarCaso();
 
     await expect(claimCase.connect(reviewer).contest("reason-cid"))
       .to.be.revertedWithCustomError(claimCase, "NotAccredited");
 
-    await hub.setAccredited(author.address, true);
     await expect(claimCase.connect(author).contest("reason-cid"))
       .to.be.revertedWithCustomError(claimCase, "AuthorNotAllowed");
 
@@ -142,8 +159,8 @@ describe("ClaimCase initialization and reads", function () {
       .withArgs(0n);
   });
 
-  it("accepts a valid contest and records its stake and deadline", async function () {
-    const { claimCase, hub, author, reviewer, contentHash } = await deployCase();
+  it("aceita contestacao valida e registra caucao e prazo de revisao", async function () {
+    const { claimCase, hub, author, reviewer, contentHash } = await implantarCaso();
     await claimCase.connect(author).publishVerdict(1, "report-cid");
     await hub.setAccredited(reviewer.address, true);
 
@@ -166,8 +183,8 @@ describe("ClaimCase initialization and reads", function () {
     expect(await claimCase.state()).to.equal(2n);
   });
 
-  it("closes contestation at the exact end of its window", async function () {
-    const { claimCase, hub, author, reviewer } = await deployCase();
+  it("fecha a contestacao exatamente no fim da janela", async function () {
+    const { claimCase, hub, author, reviewer } = await implantarCaso();
     await claimCase.connect(author).publishVerdict(1, "report-cid");
     await hub.setAccredited(reviewer.address, true);
 
@@ -178,8 +195,8 @@ describe("ClaimCase initialization and reads", function () {
       .to.be.revertedWithCustomError(claimCase, "ContestationWindowClosed");
   });
 
-  it("excludes the contestant from the panel", async function () {
-    const { claimCase, hub, author, reviewer } = await deployCase();
+  it("impede o contestante de entrar no painel", async function () {
+    const { claimCase, hub, author, reviewer } = await implantarCaso();
     await claimCase.connect(author).publishVerdict(1, "report-cid");
     await hub.setAccredited(reviewer.address, true);
     await claimCase.connect(reviewer).contest("reason-cid", { value: 100n });
@@ -188,8 +205,8 @@ describe("ClaimCase initialization and reads", function () {
       .to.be.revertedWithCustomError(claimCase, "AuthorNotAllowed");
   });
 
-  it("allows panel formation until the exact review deadline", async function () {
-    const { claimCase, hub, author, reviewer, other } = await deployCase();
+  it("permite formar o painel ate exatamente o prazo de revisao", async function () {
+    const { claimCase, hub, author, reviewer, other } = await implantarCaso();
     await claimCase.connect(author).publishVerdict(1, "report-cid");
     await hub.setAccredited(reviewer.address, true);
     await claimCase.connect(reviewer).contest("reason-cid", { value: 100n });
@@ -204,10 +221,9 @@ describe("ClaimCase initialization and reads", function () {
       .to.be.revertedWithCustomError(claimCase, "ReviewDeadlinePassed");
   });
 
-  it("excludes the author from the panel and checks its state", async function () {
-    const { claimCase, hub, author, reviewer } = await deployCase();
+  it("impede o autor de entrar no painel e confere o estado", async function () {
+    const { claimCase, hub, author, reviewer } = await implantarCaso();
 
-    await hub.setAccredited(author.address, true);
     await expect(claimCase.connect(author).joinPanel())
       .to.be.revertedWithCustomError(claimCase, "AuthorNotAllowed");
 
@@ -217,15 +233,15 @@ describe("ClaimCase initialization and reads", function () {
       .withArgs(0n);
   });
 
-  it("restricts voting to panel members", async function () {
-    const { claimCase, reviewer } = await deployCase();
+  it("restringe o voto aos membros do painel", async function () {
+    const { claimCase, reviewer } = await implantarCaso();
 
     await expect(claimCase.connect(reviewer).castVote(1))
       .to.be.revertedWithCustomError(claimCase, "NotPanelMember");
   });
 
-  it("fills the panel before changing to InReview", async function () {
-    const { claimCase, hub, other, reviewer2, reviewer3 } = await prepareContestedCase();
+  it("so muda para InReview quando o painel enche", async function () {
+    const { claimCase, hub, other, reviewer2, reviewer3 } = await prepararCasoContestado();
     const panelReviewers = [other, reviewer2, reviewer3];
 
     for (let i = 0; i < panelReviewers.length; i++) {
@@ -253,8 +269,8 @@ describe("ClaimCase initialization and reads", function () {
     }
   });
 
-  it("records one valid vote per panel member", async function () {
-    const { claimCase, contentHash, panelReviewers } = await fillPanel();
+  it("registra um voto valido por membro do painel", async function () {
+    const { claimCase, contentHash, panelReviewers } = await preencherPainel();
     const [first, second, third] = panelReviewers;
 
     await expect(claimCase.connect(first).castVote(0))
@@ -274,8 +290,18 @@ describe("ClaimCase initialization and reads", function () {
     expect(await claimCase.votesCast()).to.equal(3n);
   });
 
-  it("allows an uncontested case to finalize when the contestation window ends", async function () {
-    const { claimCase, author } = await deployCase();
+  it("impede revisor descredenciado de votar", async function () {
+    const { claimCase, hub, panelReviewers } = await preencherPainel();
+    const [first] = panelReviewers;
+    await hub.setAccredited(first.address, false);
+
+    await expect(claimCase.connect(first).castVote(1))
+      .to.be.revertedWithCustomError(claimCase, "NotAccredited");
+    expect(await claimCase.votesCast()).to.equal(0n);
+  });
+
+  it("caso sem contestacao pode finalizar quando a janela acaba", async function () {
+    const { claimCase, author } = await implantarCaso();
     expect(await claimCase.canFinalize()).to.equal(false);
 
     await claimCase.connect(author).publishVerdict(1, "report-cid");
@@ -286,16 +312,16 @@ describe("ClaimCase initialization and reads", function () {
     expect(await claimCase.canFinalize()).to.equal(true);
   });
 
-  it("allows an unfilled contested panel to finalize at the review deadline", async function () {
-    const { claimCase } = await prepareContestedCase();
+  it("caso contestado com painel incompleto pode finalizar no prazo de revisao", async function () {
+    const { claimCase } = await prepararCasoContestado();
     expect(await claimCase.canFinalize()).to.equal(false);
 
     await networkHelpers.time.increaseTo(Number(await claimCase.reviewDeadline()));
     expect(await claimCase.canFinalize()).to.equal(true);
   });
 
-  it("allows an in-review case to finalize after every panel member votes", async function () {
-    const { claimCase, panelReviewers } = await fillPanel();
+  it("caso em revisao pode finalizar quando todo o painel vota", async function () {
+    const { claimCase, panelReviewers } = await preencherPainel();
     expect(await claimCase.canFinalize()).to.equal(false);
 
     for (const reviewer of panelReviewers) {
@@ -305,16 +331,16 @@ describe("ClaimCase initialization and reads", function () {
     expect(await claimCase.canFinalize()).to.equal(true);
   });
 
-  it("allows an in-review case to finalize at the review deadline", async function () {
-    const { claimCase } = await fillPanel();
+  it("caso em revisao pode finalizar no prazo de revisao", async function () {
+    const { claimCase } = await preencherPainel();
     expect(await claimCase.canFinalize()).to.equal(false);
 
     await networkHelpers.time.increaseTo(Number(await claimCase.reviewDeadline()));
     expect(await claimCase.canFinalize()).to.equal(true);
   });
 
-  it("finalizes an uncontested case as upheld after the contestation window", async function () {
-    const { claimCase, hub, author, contentHash } = await deployCase();
+  it("finaliza caso sem contestacao como mantido apos a janela", async function () {
+    const { claimCase, hub, author, contentHash } = await implantarCaso();
     await claimCase.connect(author).publishVerdict(1, "report-cid");
     const claimCaseAddress = await claimCase.getAddress();
 
@@ -335,9 +361,9 @@ describe("ClaimCase initialization and reads", function () {
       .to.be.revertedWithCustomError(claimCase, "CannotFinalizeYet");
   });
 
-  it("finalizes below-quorum review as inconclusive", async function () {
-    const setup = await fillPanel();
-    await castPanelVotes(setup, [2]);
+  it("revisao sem quorum termina inconclusiva", async function () {
+    const setup = await preencherPainel();
+    await votarNoPainel(setup, [2]);
     await networkHelpers.time.increaseTo(Number(await setup.claimCase.reviewDeadline()));
 
     await expect(setup.hub.finalizeCase(await setup.claimCase.getAddress()))
@@ -348,9 +374,9 @@ describe("ClaimCase initialization and reads", function () {
     expect(await setup.claimCase.outcome()).to.equal(3n);
   });
 
-  it("upholds the original verdict when it wins the review vote", async function () {
-    const setup = await fillPanel();
-    await castPanelVotes(setup, [1, 1, 2]);
+  it("mantem o veredito original quando ele vence a votacao", async function () {
+    const setup = await preencherPainel();
+    await votarNoPainel(setup, [1, 1, 2]);
 
     await expect(setup.hub.finalizeCase(await setup.claimCase.getAddress()))
       .to.emit(setup.claimCase, "CaseFinalized")
@@ -360,9 +386,9 @@ describe("ClaimCase initialization and reads", function () {
     expect(await setup.claimCase.outcome()).to.equal(1n);
   });
 
-  it("reverts the original verdict when another verdict wins", async function () {
-    const setup = await fillPanel();
-    await castPanelVotes(setup, [2, 2, 1]);
+  it("reverte o veredito original quando outro veredito vence", async function () {
+    const setup = await preencherPainel();
+    await votarNoPainel(setup, [2, 2, 1]);
 
     await expect(setup.hub.finalizeCase(await setup.claimCase.getAddress()))
       .to.emit(setup.claimCase, "CaseFinalized")
@@ -372,9 +398,9 @@ describe("ClaimCase initialization and reads", function () {
     expect(await setup.claimCase.outcome()).to.equal(2n);
   });
 
-  it("keeps the original verdict when the top review votes are tied", async function () {
-    const setup = await fillPanel();
-    await castPanelVotes(setup, [1, 2, 3]);
+  it("mantem o veredito original quando ha empate no primeiro lugar", async function () {
+    const setup = await preencherPainel();
+    await votarNoPainel(setup, [1, 2, 3]);
 
     await expect(setup.hub.finalizeCase(await setup.claimCase.getAddress()))
       .to.emit(setup.claimCase, "CaseFinalized")
@@ -384,8 +410,8 @@ describe("ClaimCase initialization and reads", function () {
     expect(await setup.claimCase.outcome()).to.equal(3n);
   });
 
-  it("settles an uncontested case without creating credits", async function () {
-    const { claimCase, hub, author, contentHash } = await deployCase();
+  it("liquida caso sem contestacao sem gerar creditos", async function () {
+    const { claimCase, hub, author, contentHash } = await implantarCaso();
     await claimCase.connect(author).publishVerdict(1, "report-cid");
     await networkHelpers.time.increaseTo(
       Number((await claimCase.publishedAt()) + 60n),
@@ -403,16 +429,16 @@ describe("ClaimCase initialization and reads", function () {
       .to.be.revertedWithCustomError(claimCase, "AlreadySettled");
   });
 
-  it("refunds the contestant's stake after a reverted or inconclusive result", async function () {
+  it("devolve a caucao ao contestante quando o resultado e revertido ou inconclusivo", async function () {
     const scenarios = [
-      { votes: [2, 2, 1], expectedOutcome: 2n, finalizeAtDeadline: false },
-      { votes: [1], expectedOutcome: 3n, finalizeAtDeadline: true },
-      { votes: [1, 2, 3], expectedOutcome: 3n, finalizeAtDeadline: false },
+      { votes: [2, 2, 1], expectedOutcome: 2n, finalizeAtDeadline: false }, // revertido
+      { votes: [1], expectedOutcome: 3n, finalizeAtDeadline: true }, // sem quorum
+      { votes: [1, 2, 3], expectedOutcome: 3n, finalizeAtDeadline: false }, // empate
     ];
 
     for (const scenario of scenarios) {
-      const setup = await fillPanel();
-      await castPanelVotes(setup, scenario.votes);
+      const setup = await preencherPainel();
+      await votarNoPainel(setup, scenario.votes);
 
       if (scenario.finalizeAtDeadline) {
         await networkHelpers.time.increaseTo(Number(await setup.claimCase.reviewDeadline()));
@@ -429,9 +455,9 @@ describe("ClaimCase initialization and reads", function () {
     }
   });
 
-  it("splits an upheld contested stake among winning reviewers and assigns the remainder to the first", async function () {
-    const setup = await fillPanel(101n);
-    await castPanelVotes(setup, [1, 1, 2]);
+  it("divide a caucao entre os revisores vencedores e da o resto ao primeiro", async function () {
+    const setup = await preencherPainel(101n);
+    await votarNoPainel(setup, [1, 1, 2]);
     await setup.hub.finalizeCase(await setup.claimCase.getAddress());
 
     await expect(setup.hub.settleCaseStake(await setup.claimCase.getAddress()))
@@ -444,10 +470,10 @@ describe("ClaimCase initialization and reads", function () {
     expect(await setup.claimCase.credits(setup.reviewer.address)).to.equal(0n);
   });
 
-  it("withdraws credits and emits the withdrawal event", async function () {
-    const setup = await fillPanel();
+  it("saca os creditos e emite Withdrawn", async function () {
+    const setup = await preencherPainel();
     const [first, second] = setup.panelReviewers;
-    await castPanelVotes(setup, [1, 1, 2]);
+    await votarNoPainel(setup, [1, 1, 2]);
     await setup.hub.finalizeCase(await setup.claimCase.getAddress());
     await setup.hub.settleCaseStake(await setup.claimCase.getAddress());
 
@@ -462,8 +488,8 @@ describe("ClaimCase initialization and reads", function () {
     expect(await ethers.provider.getBalance(await setup.claimCase.getAddress())).to.equal(0n);
   });
 
-  it("rejects withdrawals without credits and transfers to rejecting recipients", async function () {
-    const { claimCase, hub, author, reviewer } = await deployCase();
+  it("recusa saque sem creditos e reverte se o destinatario rejeitar o ETH", async function () {
+    const { claimCase, hub, author, reviewer } = await implantarCaso();
     await expect(claimCase.connect(reviewer).withdraw())
       .to.be.revertedWithCustomError(claimCase, "NothingToWithdraw");
 
@@ -483,8 +509,8 @@ describe("ClaimCase initialization and reads", function () {
     expect(await claimCase.credits(receiverAddress)).to.equal(100n);
   });
 
-  it("restricts finalization and settlement to the Hub", async function () {
-    const { claimCase, other } = await deployCase();
+  it("restringe finalize e settleStake ao Hub", async function () {
+    const { claimCase, other } = await implantarCaso();
 
     await expect(claimCase.connect(other).finalize())
       .to.be.revertedWithCustomError(claimCase, "NotHub");
