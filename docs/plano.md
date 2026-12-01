@@ -26,8 +26,8 @@ entre 03 e 10/dez.
 | B | ClaimCase completo com testes (Pessoa B) | — | — | ✅ pronta |
 | C | Ajustes no ClaimCase: D10 (revogação), D11 (`_canFinalize`), testes traduzidos (D15) | B | — | ✅ pronta |
 | 🏁 | **Marco: ClaimCase congelado** (não muda mais até o deploy) | C | confirmação da dupla | ⏳ |
-| 2+3 | Hub: `agenciesCount`, `listAgencies`, `casesCount`, `listCases` (paginação); `submitClaim` (factory); `shared/canonical-url.js` (D13, D21) | 1 | — | ⏳ próxima |
-| 4+5 | Hub: `_changeReputation`, `_applyReputation` (D14), `finalizeCase`; integração com o ClaimCase real: todos os desfechos, saque, agência revogada no meio do caso, reputação preservada no recredenciamento (D20) | 2+3 | — | ⏳ |
+| 2+3 | Hub: `agenciesCount`, `listAgencies`, `casesCount`, `listCases` (paginação); `submitClaim` (factory); `shared/canonical-url.js` (D13, D21, D25) | 1 | — | ✅ pronta |
+| 4+5 | Hub: `_changeReputation`, `_applyReputation` (D14), `finalizeCase`; integração com o ClaimCase real: todos os desfechos, saque, agência revogada no meio do caso, reputação preservada no recredenciamento (D20) | 2+3 | — | ⏳ próxima |
 | 6 | Deploy no molde boilerplate (D18): `scripts/deploy.ts` (grava ABI e endereço no front), script de credenciamento das agências; deploy local; deploy na Sepolia com a configuração da demo (D17) | 4+5 e marco | RPC e chave no keystore; 3 endereços com ETH de Sepolia; ok para o deploy | ⏳ |
 | 7 | dApp em `frontend/` (D22): carteira, consulta por URL com linha do tempo, feed e ranking ao vivo, alertas de contestação e de convocação, contagem regressiva, ações do caso com fluxo guiado do autor (D12), painel do dono, export ClaimReview | 6 (endereço final); pode começar contra nó local | testar com MetaMask | ⏳ |
 | 8 | Fechamento: README (arquitetura, decisões, limitações, endereços, como rodar), hospedagem (D23), checklist da entrega, PR `raphael → main` | 7 | ativar hospedagem; abrir a PR | ⏳ |

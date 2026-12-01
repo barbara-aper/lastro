@@ -36,7 +36,7 @@ feature_list.json Lista verificável de features
 init.sh           Checagem completa (dependências, build, typecheck, testes)
 ```
 
-Pastas ainda não criadas (`shared/`, `scripts/`, `frontend/`) aparecem nas etapas indicadas em `docs/plano.md`.
+Pastas ainda não criadas (`scripts/`, `frontend/`) aparecem nas etapas indicadas em `docs/plano.md`.
 
 ## Trabalhando com o Hardhat
 

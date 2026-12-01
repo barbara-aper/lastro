@@ -124,7 +124,7 @@
       "responsavel": "A",
       "descricao": "Leituras paginadas: agenciesCount, listAgencies, casesCount, listCases",
       "verificacao": ["lista vazia, limit 0, offset alem do fim, pagina parcial, pagina exata e lista completa testados para agencias e casos"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F14",
@@ -133,7 +133,7 @@
       "responsavel": "A",
       "descricao": "shared/canonical-url.js: normalizacao de URL (D13, D21)",
       "verificacao": ["cada regra de D13 testada", "hash de uma URL de referencia conferido contra valor fixo"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F15",
@@ -142,7 +142,7 @@
       "responsavel": "A",
       "descricao": "submitClaim: factory que cria um ClaimCase por alegacao (D01, D02)",
       "verificacao": ["reverte InvalidContentHash, EmptySnapshotCid e ClaimAlreadyExists(endereco)", "caseOf, casesCount e listCases atualizados", "ClaimSubmitted com argumentos corretos", "caso criado tem hub, author, contentHash e config corretos", "F02 continua passando com o bytecode do ClaimCase embutido"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F16",

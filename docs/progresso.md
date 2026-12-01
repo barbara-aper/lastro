@@ -4,6 +4,18 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 01/dez/2026 — Etapa 2+3 (paginação, `submitClaim` e URL canônica)
+
+**Feito**
+- Hub: `agenciesCount`, `casesCount`, `listAgencies` e `listCases`, as duas listas usando o mesmo `_page` interno.
+- Hub: `submitClaim` cria um `ClaimCase` por alegação com `new`, grava `caseOf` e `_cases` e emite `ClaimSubmitted`.
+- `shared/canonical-url.js` (D13, D21) com tipos em `canonical-url.d.ts`; complementos das regras registrados em D25.
+- Testes novos: `test/FactCheckHub.claims.ts` (23) e `test/canonical-url.ts` (10).
+
+**Verificação:** `./init.sh` verde com 94 testes. Bytecode implantado: Hub 14.246 bytes, ClaimCase 8.994 bytes (limite 24.576).
+
+**Próximo passo:** Etapa 4+5 (reputação, `finalizeCase` e integração com o ClaimCase real).
+
 ## 01/dez/2026 — Etapa C (ajustes no ClaimCase) e estrutura de documentação
 
 **Feito**

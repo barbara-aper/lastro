@@ -9,9 +9,8 @@ import "./ClaimCase.sol";
 /// @title FactCheckHub
 /// @notice Contrato principal do Lastro: factory de ClaimCase (um por alegacao), registro de
 ///         agencias credenciadas, reputacao on-chain e orquestracao da finalizacao dos casos.
-/// @dev RESPONSAVEL: Pessoa A. Este arquivo e um ESQUELETO: os corpos estao vazios de proposito.
-///      Cada funcao descreve o que deve fazer. ATENCAO: ate os modifiers serem implementados eles
-///      deixam tudo passar (so executam "_;"), entao nenhuma regra de acesso existe ainda.
+/// @dev RESPONSAVEL: Pessoa A. Implementados: administracao, leituras, paginacao e submitClaim.
+///      Ainda com TODO: finalizeCase, _applyReputation e _changeReputation (Etapa 4+5).
 contract FactCheckHub is IFactCheckHub {
     // =====================================================================
     //  ERROS (sugestao: use "revert NomeDoErro();" em vez de strings, economiza bytecode)
@@ -192,7 +191,16 @@ contract FactCheckHub is IFactCheckHub {
         onlyAccredited
         returns (address claimCase)
     {
-        // TODO
+        if (contentHash_ == bytes32(0)) revert InvalidContentHash();
+        if (bytes(snapshotCid_).length == 0) revert EmptySnapshotCid();
+        address existing = caseOf[contentHash_];
+        if (existing != address(0)) revert ClaimAlreadyExists(existing);
+
+        claimCase = address(new ClaimCase(address(this), contentHash_, snapshotCid_, msg.sender, config));
+        caseOf[contentHash_] = claimCase;
+        _cases.push(claimCase);
+
+        emit ClaimSubmitted(contentHash_, claimCase, msg.sender, snapshotCid_);
     }
 
     /// @notice Finaliza um caso cujo prazo acabou: apura, atualiza reputacao e liquida a caucao.
@@ -230,31 +238,51 @@ contract FactCheckHub is IFactCheckHub {
     /// @notice Quantidade de agencias ja credenciadas (inclui as descredenciadas).
     /// @dev Retorna _agencyList.length.
     function agenciesCount() external view returns (uint256 count) {
-        // TODO
+        return _agencyList.length;
     }
 
     /// @notice Lista paginada de agencias (a interface monta o ranking de reputacao com isso).
     /// @dev Retorna ate "limit" enderecos de _agencyList a partir de "offset". Se offset >=
     ///      tamanho da lista, retorna array vazio; limite o tamanho da pagina ao que sobrar.
     function listAgencies(uint256 offset, uint256 limit) external view returns (address[] memory page) {
-        // TODO
+        return _page(_agencyList, offset, limit);
     }
 
     /// @notice Quantidade de casos criados.
     /// @dev Retorna _cases.length.
     function casesCount() external view returns (uint256 count) {
-        // TODO
+        return _cases.length;
     }
 
     /// @notice Lista paginada dos enderecos dos casos, do mais antigo ao mais novo.
     /// @dev Mesma logica de paginacao de listAgencies, sobre _cases.
     function listCases(uint256 offset, uint256 limit) external view returns (address[] memory page) {
-        // TODO
+        return _page(_cases, offset, limit);
     }
 
     // =====================================================================
-    //  FUNCOES INTERNAS (configuracao e reputacao)
+    //  FUNCOES INTERNAS (paginacao, configuracao e reputacao)
     // =====================================================================
+
+    /// @dev Paginacao comum a listAgencies e listCases: copia ate "limit" itens de "list" a
+    ///      partir de "offset". offset >= list.length ou limit == 0 => array vazio; a ultima
+    ///      pagina vem menor quando sobram menos que "limit" itens.
+    function _page(address[] storage list, uint256 offset, uint256 limit)
+        internal
+        view
+        returns (address[] memory page)
+    {
+        uint256 total = list.length;
+        if (offset >= total) return new address[](0);
+
+        uint256 size = total - offset;
+        if (size > limit) size = limit;
+
+        page = new address[](size);
+        for (uint256 i = 0; i < size; i++) {
+            page[i] = list[offset + i];
+        }
+    }
 
     /// @dev Regras de validacao comuns ao construtor e ao setConfig (revert InvalidConfig):
     ///      contestationWindow > 0; reviewWindow > 0; panelSize > 0; 0 < minVotes <= panelSize.
