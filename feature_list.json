@@ -181,7 +181,7 @@
         "dupla confirma que o ClaimCase nao muda mais",
         "decisao tomada depois do roteiro de validacao executado (F39)"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F20",
@@ -210,7 +210,7 @@
       "responsavel": "A",
       "descricao": "Hub implantado na Sepolia com a configuracao da demo (D17) e 3 agencias credenciadas",
       "verificacao": ["endereco registrado no README", "config() e isAccredited conferidos na Sepolia"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F23",
@@ -219,8 +219,8 @@
       "responsavel": "A",
       "descricao": "Conexao de carteira (MetaMask) e checagem de rede",
       "verificacao": ["conecta, mostra o endereco e avisa se a rede estiver errada"],
-      "observacao": "Conexao pelas contas do no local verificada (D27). Falta testar com a MetaMask, inclusive o aviso de rede sem Hub.",
-      "passes": false
+      "observacao": "MetaMask validada na Sepolia: endereco e papel exibidos; rede 59144 mostra aviso de ausencia de Hub.",
+      "passes": true
     },
     {
       "id": "F24",
@@ -352,8 +352,8 @@
         "avancar tempo libera a finalizacao em no local",
         "botao de tempo nao aparece fora do no local"
       ],
-      "observacao": "Estados, prazos e avanco de tempo verificados em no local. Falta conferir que o botao de tempo some fora do no local (Sepolia, Etapa 6).",
-      "passes": false
+      "observacao": "Estados, prazos e avanco verificados no no local; botao de avancar tempo ausente na Sepolia.",
+      "passes": true
     },
     {
       "id": "F38",
@@ -378,7 +378,7 @@
         "cada cenario marcado como ok ou com problema registrado em docs/progresso.md",
         "problemas encontrados corrigidos com teste automatizado ou registrados como limitacao"
       ],
-      "passes": false
+      "passes": true
     },
     {
       "id": "F40",

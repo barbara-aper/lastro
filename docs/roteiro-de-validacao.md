@@ -283,7 +283,7 @@ função, seguindo os cabeçalhos `@dev`. A Pessoa A explica o `ClaimCase.sol`; 
 
 ## 4. Saída
 
-- [ ] C1 a C11 executados pelas duas pessoas, resultado registrado em `progresso.md`.
-- [ ] C12: lacunas anotadas e decididas (corrigir agora ou deixar para a Etapa 7).
-- [ ] Leitura cruzada feita.
-- [ ] Decisão do marco "ClaimCase congelado" (F19).
+- [x] C1 a C11 executados pelas duas pessoas, resultado registrado em `progresso.md`.
+- [x] C12: lacunas anotadas e decididas (corrigir agora ou deixar para a Etapa 7).
+- [x] Leitura cruzada feita.
+- [x] Decisão do marco "ClaimCase congelado" (F19).

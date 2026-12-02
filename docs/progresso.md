@@ -4,6 +4,38 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 02/dez/2026 — Etapa 6, deploy e validação na Sepolia
+
+**Feito**
+- FactCheckHub implantado na Sepolia (chain ID `11155111`) em `0x0bb3E1Debd49E0337c4125605A58fb2F013f3f4c`, com a configuração da demo: 5 minutos para contestação, 10 para revisão, caução mínima de `0.001 ETH`, painel de 1 e quórum de 1.
+- Três agências credenciadas; `scripts/accredit.ts` confirmou o estado com `isAccredited`.
+- README atualizado com o endereço público, link do Etherscan e os comandos reais de deploy e credenciamento.
+- MetaMask validado: endereço sem papel, agência credenciada e conta dona reconhecidos; na rede sem Hub (chain ID `59144`), a dApp exibiu o aviso esperado. O botão de avanço de tempo não aparece na Sepolia.
+- F22, F23 e F37 concluídas após as verificações da implantação, da carteira e da rede.
+
+**Verificação:** leitura somente pelo RPC da Sepolia confirmou chain ID `11155111` e `config()` (`300`, `600`, `1000000000000000`, painel `1`, quórum `1`); a credenciação terminou com três agências verificadas. A bancada exibiu zero casos e três agências, estado esperado para o Hub recém-implantado, e distinguiu corretamente os papéis e a rede sem Hub. `npx hardhat build`, `npx tsc --noEmit`, os 111 testes e a build de produção do front passaram.
+
+**Próximo passo:** Etapa 7 — completar a dApp (F24–F28, F31 e F40–F42), usando este endereço do Hub na Sepolia.
+
+## 02/dez/2026 — Etapa V concluída e ClaimCase congelado
+
+**Feito**
+- A dupla confirmou a execução do roteiro C1–C11, a leitura cruzada dos contratos e a decisão de
+  congelar o ClaimCase (F19). As lacunas de C12 foram triadas: D29 mantém os eventos atuais, D30
+  adia a variação de reputação por alegação e D31 direciona as ações com prazo encerrado para uma
+  melhoria de interface na Etapa 7.
+- A ocorrência de `ContestationWindowClosed` não foi reproduzida e não foi tratada como defeito
+  confirmado nem como mudança pendente do contrato.
+- F39 e F19 foram marcadas como concluídas. F40–F42 permanecem pendentes para a Etapa 7.
+
+**Verificação:** `./init.sh` passou: build do Hardhat, typecheck, 111 testes e build de produção do
+front. Como o checkout estava com CRLF incompatível com Bash, as quebras de linha foram normalizadas
+temporariamente apenas durante a execução e restauradas em seguida; nenhum ajuste funcional foi
+feito.
+
+**Próximo passo:** Etapa 6 — deploy na Sepolia e conferência de F22. Testar também a MetaMask e a
+ausência do botão de avanço de tempo fora do nó local (F23/F37); depois, seguir para a Etapa 7.
+
 ## 02/dez/2026 — Etapa V, triagem das observações da validação (C12)
 
 **Feito**

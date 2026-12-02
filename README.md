@@ -1,6 +1,15 @@
-# Sample Hardhat 3 Project (`mocha` and `ethers`)
+# Lastro
 
-This project showcases a Hardhat 3 project using `mocha` for tests and the `ethers` library for Ethereum interactions.
+Registro público e auditável de checagens de fatos na Sepolia, projeto final de INF17402 (UFES).
+
+## Implantação ativa na Sepolia
+
+- Rede: Sepolia, chain ID `11155111`.
+- FactCheckHub: `0x0bb3E1Debd49E0337c4125605A58fb2F013f3f4c`
+- [Ver contrato no Sepolia Etherscan](https://sepolia.etherscan.io/address/0x0bb3E1Debd49E0337c4125605A58fb2F013f3f4c)
+- Configuração da demo: contestação de 5 minutos, revisão de 10 minutos, caução mínima de `0.001 ETH`, painel de 1 agência e quórum de 1 voto.
+
+Este é um deploy de testnet. Endereços e transações são públicos; não use chaves privadas de carteiras com fundos reais.
 
 To learn more about Hardhat 3, please visit the [Getting Started guide](https://hardhat.org/docs/getting-started#getting-started-with-hardhat-3). To share your feedback, join our [Hardhat 3](https://hardhat.org/hardhat3-telegram-group) Telegram group or [open an issue](https://github.com/NomicFoundation/hardhat/issues/new) in our GitHub issue tracker.
 
@@ -30,28 +39,21 @@ npx hardhat test solidity
 npx hardhat test mocha
 ```
 
-### Make a deployment to Sepolia
+### Deploy e credenciamento
 
-This project includes an example Ignition module to deploy the contract. You can deploy this module to a locally simulated chain or to Sepolia.
-
-To run the deployment to a local chain:
+O deploy usa a chave `PRIVATE_KEY` guardada no keystore do Hardhat. O endereço da carteira que implanta é o dono do Hub.
 
 ```shell
-npx hardhat ignition deploy ignition/modules/Counter.ts
+npx hardhat keystore set PRIVATE_KEY
+npx hardhat run scripts/deploy.ts --network sepolia
 ```
 
-To run the deployment to Sepolia, you need an account with funds to send the transaction. The provided Hardhat configuration includes a Configuration Variable called `SEPOLIA_PRIVATE_KEY`, which you can use to set the private key of the account you want to use.
+Para credenciar agências no PowerShell, informe somente os endereços públicos:
 
-You can set the `SEPOLIA_PRIVATE_KEY` variable using the `hardhat-keystore` plugin or by setting it as an environment variable.
-
-To set the `SEPOLIA_PRIVATE_KEY` config variable using `hardhat-keystore`:
-
-```shell
-npx hardhat keystore set SEPOLIA_PRIVATE_KEY
+```powershell
+$env:AGENCIES = "0xEnderecoAutor,0xEnderecoContestante,0xEnderecoRevisor"
+npx hardhat run scripts/accredit.ts --network sepolia
+Remove-Item Env:AGENCIES
 ```
 
-After setting the variable, you can run the deployment with the Sepolia network:
-
-```shell
-npx hardhat ignition deploy --network sepolia ignition/modules/Counter.ts
-```
+Não compartilhe nem salve no repositório a chave privada ou a senha do keystore. A dApp local é iniciada com `npm run front`; conecte o MetaMask à Sepolia para interagir com o Hub.
