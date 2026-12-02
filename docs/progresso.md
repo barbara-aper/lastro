@@ -4,6 +4,37 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 02/dez/2026 — Etapa V, acompanhamento da validação manual
+
+**Feito**
+- Pessoa B executou parte da bancada e esclareceu que finalizar o caso C1 pela conta #1 é válido:
+  `finalizeCase` é permissionless; a conta #6 serve para demonstrar que uma conta sem papel também
+  consegue finalizar.
+- Registradas em C12 as observações da validação individual: facilitar a obtenção/cópia dos
+  endereços públicos das agências, tornar erros mais explicativos e avaliar a exibição da variação
+  de reputação por alegação. São sugestões para decisão da dupla, não mudanças de escopo já
+  aprovadas.
+- Conferidas as declarações de eventos do ClaimCase: seis eventos do ciclo de vida têm
+  `contentHash indexed`; `Withdrawn` indexa a conta e não contém esse hash. A documentação foi
+  esclarecida para refletir essa exceção.
+- Registrada para decisão da dupla a observação de que “Entrar no painel” e “Votar” permanecem
+  visíveis após o prazo de revisão. A sugestão de ocultar essas ações foi retirada do front; a
+  experiência desejada (ocultar, desabilitar com explicação ou manter) ainda precisa ser combinada.
+- Investigada a ocorrência de `ContestationWindowClosed`: o modifier compara
+  `block.timestamp` com `publishedAt + contestationWindow`, e `canFinalize` usa o mesmo limite no
+  estado `Published`. A ocorrência relatada não foi reproduzida; não há defeito confirmado nem
+  alteração funcional feita. No nó local, esperar tempo de parede sem novos blocos não equivale a
+  avançar o relógio da cadeia.
+
+**Verificação:** leitura das condições no ClaimCase, do cálculo do prazo na bancada e do teste
+existente para contestação exatamente no limite (`test/ClaimCase.ts`). A tentativa manual de
+reproduzir a ocorrência não confirmou o erro. Não foi executada a validação integral do roteiro nem
+o `./init.sh` nesta sessão.
+
+**Próximo passo:** continuar C1–C11 e a leitura cruzada, registrando os resultados do roteiro.
+F39 (execução pelos dois) e F19 (confirmação do congelamento) continuam pendentes da dupla. Depois
+do acordo, seguir para o deploy na Sepolia (Etapa 6).
+
 ## 01/dez/2026 — Etapa V, apoio ao roteiro e conexão da Sepolia
 
 **Feito**
