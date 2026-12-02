@@ -249,7 +249,8 @@
       "responsavel": "A",
       "descricao": "Ranking de reputacao atualizado ao vivo",
       "verificacao": ["ReputationUpdated reordena o ranking sem recarregar"],
-      "passes": false
+      "observacao": "Escuta ReputationUpdated, rele as agencias e reordena por reputacao decrescente sem recarregar. Teste de integracao cobre caso revertido: contestante 108, revisora 103 e autora 80.",
+      "passes": true
     },
     {
       "id": "F27",

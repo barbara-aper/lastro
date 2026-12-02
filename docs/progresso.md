@@ -4,6 +4,17 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 02/dez/2026 — Etapa 7, F26 ranking de reputação ao vivo
+
+**Feito**
+- A tabela de agências agora assina `ReputationUpdated`; ao receber o evento, relê os dados das agências e reordena por reputação decrescente, sem recarregar a página.
+- Erros de leitura e de inscrição no evento são exibidos na interface. A atualização periódica existente por bloco foi preservada.
+- F26 foi marcada como concluída. Nenhum contrato foi alterado; a validação foi somente no nó local, sem transações na Sepolia.
+
+**Verificação:** novo teste de integração finalizou um caso revertido e confirmou a reordenação pelo evento (contestante 108, revisora 103, autora 80), sem uma nova leitura manual pelo teste. No browser local, o ranking mudou na mesma página para a ordem 108, 103, 100, 100, 80. `./init.sh` passou com normalização de CRLF apenas em cópia temporária: build, typecheck, 116 testes e build de produção do front.
+
+**Próximo passo:** Etapa 7 — F27, alertas de contestação e convocação do painel.
+
 ## 02/dez/2026 — Etapa 7, F25 feed ao vivo
 
 **Feito**
