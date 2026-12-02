@@ -39,6 +39,7 @@ export function App() {
   const timelineDeploymentBlock = hubDeploymentBlockFor(timelineChainId);
   const timelineProvider = localTimeline ? wallet.provider : SEPOLIA_READ_PROVIDER;
   const timelineNetworkLabel = localTimeline ? "nó local" : "Sepolia";
+  const alertAccount = wallet?.chainId === timelineChainId ? wallet.account : null;
 
   // --- conexao ---
   async function connectWith(provider, mode, accountIndex = 0) {
@@ -163,6 +164,8 @@ export function App() {
         hubAddress={timelineHubAddress}
         provider={timelineProvider}
         networkLabel={timelineNetworkLabel}
+        account={alertAccount}
+        onOpenCase={setSelectedCase}
       />
 
       {wallet && !hubAddress && (

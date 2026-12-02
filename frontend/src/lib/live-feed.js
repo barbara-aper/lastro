@@ -13,9 +13,13 @@ export function subscribeLiveFeed({ hub, provider, onEvent, onReady, onError }) 
   };
 
   const removeCaseListener = async (subscription) => {
-    if (!subscription.subscribed) return;
-    subscription.subscribed = false;
-    await subscription.claim.off(subscription.filter, subscription.listener);
+    await Promise.all(
+      subscription.listeners.map(async ({ filter, listener }, index) => {
+        if (!subscription.subscribed[index]) return;
+        subscription.subscribed[index] = false;
+        await subscription.claim.off(filter, listener);
+      }),
+    );
   };
 
   const subscribeToCase = (address) => {
@@ -26,35 +30,62 @@ export function subscribeLiveFeed({ hub, provider, onEvent, onReady, onError }) 
     if (existing) return existing.ready;
 
     const claim = caseContract(address, provider);
-    const filter = claim.filters.VerdictPublished();
-    const listener = (payload) => {
-      if (stopped) return;
-      const [contentHash, agency, verdict, reportCid] = payload.args;
-      const event = payload.log;
-      onEvent({
-        id: `${event.transactionHash}-${event.index}`,
-        name: "VerdictPublished",
-        contentHash,
-        agency,
-        verdict: Number(verdict),
-        reportCid,
-        blockNumber: event.blockNumber,
-        logIndex: event.index,
-        transactionHash: event.transactionHash,
-      });
-    };
-    const subscription = { claim, filter, listener, subscribed: false, ready: null };
+    const listeners = [
+      {
+        filter: claim.filters.VerdictPublished(),
+        listener: (payload) => {
+          const [contentHash, agency, verdict, reportCid] = payload.args;
+          const event = payload.log;
+          onEvent({
+            id: `${event.transactionHash}-${event.index}`,
+            name: "VerdictPublished",
+            contentHash,
+            agency,
+            verdict: Number(verdict),
+            reportCid,
+            claimCase: address,
+            blockNumber: event.blockNumber,
+            logIndex: event.index,
+            transactionHash: event.transactionHash,
+          });
+        },
+      },
+      {
+        filter: claim.filters.VerdictContested(),
+        listener: (payload) => {
+          const [contentHash, contestant, stake, justificationCid] = payload.args;
+          const event = payload.log;
+          onEvent({
+            id: `${event.transactionHash}-${event.index}`,
+            name: "VerdictContested",
+            contentHash,
+            claimCase: address,
+            contestant,
+            stake,
+            justificationCid,
+            blockNumber: event.blockNumber,
+            logIndex: event.index,
+            transactionHash: event.transactionHash,
+          });
+        },
+      },
+    ];
+    const subscription = { claim, listeners, subscribed: [false, false], ready: null };
     caseSubscriptions.set(key, subscription);
-    subscription.ready = Promise.resolve()
-      .then(() => claim.on(filter, listener))
-      .then(async () => {
-        subscription.subscribed = true;
+    subscription.ready = (async () => {
+      try {
+        for (const [index, item] of listeners.entries()) {
+          if (stopped) break;
+          await claim.on(item.filter, item.listener);
+          subscription.subscribed[index] = true;
+        }
         if (stopped) await removeCaseListener(subscription);
-      })
-      .catch((error) => {
+      } catch (error) {
+        await removeCaseListener(subscription);
         caseSubscriptions.delete(key);
         throw error;
-      });
+      }
+    })();
     return subscription.ready;
   };
 
@@ -105,7 +136,10 @@ export function subscribeLiveFeed({ hub, provider, onEvent, onReady, onError }) 
     await Promise.all([
       hubReady.then(removeHubListener),
       ...[...caseSubscriptions.values()].map((subscription) =>
-        subscription.ready.then(() => removeCaseListener(subscription)),
+        subscription.ready.then(
+          () => removeCaseListener(subscription),
+          () => removeCaseListener(subscription),
+        ),
       ),
     ]);
   };

@@ -4,6 +4,17 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 02/dez/2026 — Etapa 7, F27 alertas de contestação
+
+**Feito**
+- O feed ao vivo também acompanha `VerdictContested` em casos existentes e nos submetidos enquanto a página está aberta.
+- O autor conectado recebe um alerta; agências credenciadas, não envolvidas, ainda fora do painel e dentro do prazo recebem um convite. “Abrir caso” leva às ações do painel.
+- Nenhum contrato foi alterado; os testes visuais e automatizados usaram somente o nó local. F27 foi marcada como concluída.
+
+**Verificação:** dois testes de F27 cobrem alerta, convite, não elegibilidade do contestante/agência sem credenciamento, painel cheio e prazo encerrado. O teste de F25 também passou. No browser, a contestação gerou o alerta do autor e, em outra conta elegível, o convite; abrir o convite exibiu a ação “Entrar no painel”. `./init.sh` passou com normalização de CRLF apenas em cópia temporária: build, typecheck, 118 testes e build de produção do front.
+
+**Próximo passo:** Etapa 7 — F28, contagem regressiva dos prazos.
+
 ## 02/dez/2026 — Etapa 7, F26 ranking de reputação ao vivo
 
 **Feito**

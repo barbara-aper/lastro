@@ -259,7 +259,8 @@
       "responsavel": "A",
       "descricao": "Alertas: veredito da agencia conectada foi contestado; convocacao do painel",
       "verificacao": ["VerdictContested gera alerta para o autor conectado", "VerdictContested gera convite para agencias elegiveis"],
-      "passes": false
+      "observacao": "O autor recebe o alerta; agencias credenciadas, nao envolvidas e ainda elegiveis recebem convite com atalho para o caso.",
+      "passes": true
     },
     {
       "id": "F28",
