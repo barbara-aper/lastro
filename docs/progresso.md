@@ -4,6 +4,25 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 02/dez/2026 — Etapa V, triagem das observações da validação (C12)
+
+**Feito**
+- Avaliadas as cinco observações registradas pela Pessoa B em C12 do roteiro, com o acordo da
+  Pessoa A, pelo critério de risco para o congelamento do ClaimCase e para o prazo de 03/dez.
+- Entram na Etapa 7 (só front, sem tocar contratos): F40 (endereços completos e copiáveis das
+  agências), F41 (validação de endereço e erros traduzidos) e F42 (ações com prazo encerrado
+  desabilitadas e explicadas, D31).
+- Ficam de fora: variação de reputação por alegação (D30, melhoria futura) e `contentHash` em
+  `Withdrawn`/`ReputationUpdated` (D29, eventos não mudam).
+- Encontrado na triagem: o formulário Contestar continua visível no estado `Published` depois da
+  janela de contestação, porque o estado só muda na finalização. É um caminho plausível para o
+  `ContestationWindowClosed` relatado (não confirmado); F42 cobre esse caso.
+
+**Verificação:** `feature_list.json` validado como JSON; nenhum contrato nem código do front foi
+alterado. F19 e F39 continuam pendentes da dupla.
+
+**Próximo passo:** concluir o roteiro (F39) e confirmar o congelamento (F19); depois Etapa 6.
+
 ## 02/dez/2026 — Etapa V, acompanhamento da validação manual
 
 **Feito**

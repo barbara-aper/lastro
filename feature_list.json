@@ -1,6 +1,6 @@
 {
   "projeto": "Lastro",
-  "atualizado_em": "2026-12-01",
+  "atualizado_em": "2026-12-02",
   "como_usar": [
     "Cada feature e uma unidade verificavel do projeto. 'etapa' liga a feature a docs/plano.md.",
     "'passes' so vira true quando todos os itens de 'verificacao' estao cumpridos e ./init.sh passa.",
@@ -378,6 +378,48 @@
         "cada cenario marcado como ok ou com problema registrado em docs/progresso.md",
         "problemas encontrados corrigidos com teste automatizado ou registrados como limitacao"
       ],
+      "passes": false
+    },
+    {
+      "id": "F40",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Enderecos completos das agencias visiveis e copiaveis (tabela de agencias e painel do dono), sem precisar consultar o terminal do no",
+      "verificacao": [
+        "tabela de agencias mostra o endereco completo de cada agencia",
+        "botao de copiar coloca o endereco completo na area de transferencia",
+        "painel do dono permite reaproveitar o endereco de uma agencia ja registrada para descredenciar"
+      ],
+      "observacao": "Origem: validacao individual da Pessoa B (C12 do roteiro, 02/dez).",
+      "passes": false
+    },
+    {
+      "id": "F41",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Mensagens de erro compreensiveis: validacao de endereco antes de enviar e erros customizados traduzidos para portugues com causa e acao esperada",
+      "verificacao": [
+        "endereco invalido no painel do dono e barrado antes da transacao (isAddress), sem erro de ENS",
+        "cada erro customizado do Hub e do ClaimCase tem frase em portugues (ex.: NotOwner -> so o dono pode credenciar agencias)",
+        "recusa na carteira e falha de rede aparecem com mensagens proprias, distintas de rejeicao do contrato"
+      ],
+      "observacao": "Origem: C12 do roteiro (02/dez). describeError em frontend/src/lib/chain.js ja decodifica o nome do erro; falta a traducao e a validacao previa.",
+      "passes": false
+    },
+    {
+      "id": "F42",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Acoes com prazo encerrado aparecem desabilitadas com a explicacao 'prazo encerrado' (D31): Contestar, Entrar no painel e Votar",
+      "verificacao": [
+        "apos o fim da janela de contestacao, Contestar fica desabilitado com a explicacao",
+        "apos o prazo de revisao, Entrar no painel e Votar ficam desabilitados com a explicacao",
+        "dentro do prazo as tres acoes continuam habilitadas"
+      ],
+      "observacao": "Origem: C12 do roteiro (02/dez). O formulario de contestacao tambem continua visivel em Published depois da janela, caminho plausivel para o ContestationWindowClosed relatado. O contrato continua sendo a autoridade sobre o prazo.",
       "passes": false
     }
   ]
