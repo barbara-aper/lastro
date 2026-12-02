@@ -2,11 +2,14 @@
 // scripts/deploy.ts, rotulos dos enums de Types.sol e as duas formas de conectar.
 import { BrowserProvider, Contract, Interface, JsonRpcProvider } from "ethers";
 import addresses from "../contracts/addresses.json";
+import deploymentBlocks from "../contracts/deployment-blocks.json";
 import hubArtifact from "../contracts/FactCheckHub.json";
 import caseArtifact from "../contracts/ClaimCase.json";
 
 export const LOCAL_CHAIN_ID = 31337;
 export const LOCAL_RPC = "http://127.0.0.1:8545";
+export const SEPOLIA_CHAIN_ID = 11155111;
+export const SEPOLIA_READ_PROVIDER = new JsonRpcProvider("https://ethereum-sepolia-rpc.publicnode.com", SEPOLIA_CHAIN_ID);
 
 // Mesma ordem dos enums de contracts/Types.sol.
 export const VERDICTS = ["—", "Verdadeiro", "Falso", "Enganoso", "Fora de contexto", "Insustentável"];
@@ -17,6 +20,10 @@ export const State = { Open: 0, Published: 1, Contested: 2, InReview: 3, Finaliz
 /// Endereco do Hub na rede informada (undefined se nao houver deploy nela).
 export function hubAddressFor(chainId) {
   return addresses[String(chainId)];
+}
+
+export function hubDeploymentBlockFor(chainId) {
+  return deploymentBlocks[String(chainId)] ?? 0;
 }
 
 export function hubContract(address, runner) {

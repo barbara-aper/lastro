@@ -229,7 +229,8 @@
       "responsavel": "A",
       "descricao": "Consulta por URL com linha do tempo reconstruida a partir dos logs filtrados por contentHash",
       "verificacao": ["submissao, veredito, contestacao, votos e resultado aparecem em ordem para um caso de teste"],
-      "passes": false
+      "observacao": "Sequencia completa exibida na dApp em no local e coberta por teste; consulta publica usa o RPC da Sepolia a partir do bloco de deploy. Sem indexador externo: logs mais antigos que a retencao do RPC podem ficar indisponiveis (D32).",
+      "passes": true
     },
     {
       "id": "F25",

@@ -1,7 +1,17 @@
 // Bancada do Lastro (Etapa V, D26): conecta a carteira, le o Hub e mostra as telas.
 // Toda escrita passa por `send`, que acompanha a transacao e recarrega as leituras.
 import { useCallback, useEffect, useState } from "react";
-import { LOCAL_CHAIN_ID, connectLocalNode, connectMetaMask, describeError, hubAddressFor, hubContract } from "./lib/chain.js";
+import {
+  LOCAL_CHAIN_ID,
+  SEPOLIA_CHAIN_ID,
+  SEPOLIA_READ_PROVIDER,
+  connectLocalNode,
+  connectMetaMask,
+  describeError,
+  hubAddressFor,
+  hubContract,
+  hubDeploymentBlockFor,
+} from "./lib/chain.js";
 import { WalletBar } from "./components/WalletBar.jsx";
 import { TxStatus } from "./components/TxStatus.jsx";
 import { TimeTravel } from "./components/TimeTravel.jsx";
@@ -10,6 +20,7 @@ import { SubmitClaim } from "./components/SubmitClaim.jsx";
 import { CaseList } from "./components/CaseList.jsx";
 import { CaseDetail } from "./components/CaseDetail.jsx";
 import { AgencyTable } from "./components/AgencyTable.jsx";
+import { ClaimTimeline } from "./components/ClaimTimeline.jsx";
 
 export function App() {
   const [wallet, setWallet] = useState(null); // { provider, signer, account, chainId, mode }
@@ -21,6 +32,12 @@ export function App() {
 
   const hubAddress = wallet && hubAddressFor(wallet.chainId);
   const hub = hubAddress ? hubContract(hubAddress, wallet.signer) : null;
+  const localTimeline = wallet?.chainId === LOCAL_CHAIN_ID;
+  const timelineChainId = localTimeline ? LOCAL_CHAIN_ID : SEPOLIA_CHAIN_ID;
+  const timelineHubAddress = hubAddressFor(timelineChainId);
+  const timelineDeploymentBlock = hubDeploymentBlockFor(timelineChainId);
+  const timelineProvider = localTimeline ? wallet.provider : SEPOLIA_READ_PROVIDER;
+  const timelineNetworkLabel = localTimeline ? "nó local" : "Sepolia";
 
   // --- conexao ---
   async function connectWith(provider, mode, accountIndex = 0) {
@@ -135,6 +152,12 @@ export function App() {
       </header>
 
       <TxStatus tx={tx} onClose={() => setTx(null)} />
+      <ClaimTimeline
+        hubAddress={timelineHubAddress}
+        provider={timelineProvider}
+        networkLabel={timelineNetworkLabel}
+        deploymentBlock={timelineDeploymentBlock}
+      />
 
       {wallet && !hubAddress && (
         <p className="warning">

@@ -4,6 +4,18 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 02/dez/2026 — Etapa 7, F24 consulta pública por URL
+
+**Feito**
+- A consulta por URL agora usa a URL canônica e seu `contentHash` para reconstruir a linha do tempo de `ClaimSubmitted`, veredito, contestação, painel, votos, finalização e liquidação da caução, ordenada por bloco e índice do log.
+- A leitura pública na Sepolia não exige MetaMask; ao validar no nó local conectado, a dApp usa o provider local. Nenhum contrato foi alterado.
+- O script de deploy grava o bloco de criação do Hub em `frontend/src/contracts/deployment-blocks.json`. As buscas respeitam o limite de 50 mil blocos do RPC e iniciam nesse bloco.
+- F24 foi marcada como concluída. A decisão D32 mantém o RPC público como única fonte, sem adicionar Blockscout ou outro indexador; o histórico antigo pode não estar disponível por causa da poda do provedor.
+
+**Verificação:** teste manual no browser em nó local exibiu a sequência completa de um caso de teste; 3 testes de F24 passaram, incluindo a divisão de consultas quando há mais de 50 mil blocos. No RPC da Sepolia, a busca de logs a partir do bloco de deploy `12259139` respondeu corretamente para uma URL sem caso (0 eventos); nenhum caso ou transação de teste foi criado na Sepolia. `npx hardhat build`, `npx tsc --noEmit`, os 114 testes e a build de produção do front passaram; `git diff --check` sem erros.
+
+**Próximo passo:** Etapa 7 — F25, feed ao vivo de novas checagens e vereditos.
+
 ## 02/dez/2026 — Etapa 6, deploy e validação na Sepolia
 
 **Feito**

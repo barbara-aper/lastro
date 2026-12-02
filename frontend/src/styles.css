@@ -47,4 +47,9 @@ code { font-size: 0.85em; }
 .tx-pending { background: #eef2fb; }
 .tx-ok { background: #e7f6ee; color: var(--ok); }
 .tx-error { background: #fdecea; color: var(--error); }
+.timeline-events { padding-left: 24px; }
+.timeline-events li { padding: 0 0 12px 4px; }
+.timeline-events time { display: block; color: var(--muted); font-size: 0.85rem; }
+.timeline-events strong { display: block; margin-top: 2px; }
+.timeline-events p { margin: 4px 0 0; overflow-wrap: anywhere; }
 @media (max-width: 640px) { input { min-width: 0; width: 100%; } dl { grid-template-columns: 1fr; } }
