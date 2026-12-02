@@ -21,7 +21,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "hardhat test"
+    "test": "hardhat test",
+    "local:node": "hardhat node",
+    "local:deploy": "hardhat run scripts/deploy.ts --network localhost && hardhat run scripts/accredit.ts --network localhost",
+    "front": "npm --prefix frontend run dev"
   },
   "repository": {
     "type": "git",

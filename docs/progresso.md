@@ -4,6 +4,29 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 01/dez/2026 — Etapa V, apoio ao roteiro e conexão da Sepolia
+
+**Feito**
+- `docs/guia-tecnico-da-bancada.md`: como o nó, o `deploy.ts` e o `accredit.ts` montam o ambiente (a #0 é dona porque implanta; as contas #1 a #5 são agências porque o `accredit.ts` as credencia), a ponte `frontend/src/contracts/`, as duas formas de conexão, o ciclo de uma ação e o mapa cenário → tela → função do contrato.
+- `hardhat.config.ts`: rede `sepolia` com o RPC público da professora como padrão e a chave em `PRIVATE_KEY` (D28). Etapa 6 detalhada no plano.
+
+**Verificação:** `./init.sh` verde. Leitura na Sepolia pelo RPC padrão (`--network sepolia`, chainId 11155111), sem transação, usando a chave pública de teste do Hardhat só para resolver a configuração.
+
+**Próximo passo:** a dupla segue o roteiro (F39) e decide o marco F19.
+
+## 01/dez/2026 — Etapa V, parte 1 (scripts, bancada e roteiro)
+
+**Feito**
+- Etapa V criada no plano antes do marco "ClaimCase congelado" (D26); D22 (React + Vite) aprovada.
+- `scripts/deploy.ts` (molde boilerplate: grava `addresses.json` por chainId e as ABIs em `frontend/src/contracts/`) e `scripts/accredit.ts`. Atalhos `npm run local:node`, `local:deploy` e `front`.
+- Bancada em `frontend/` (React 18 + Vite 6 + ethers 6): carteira (MetaMask ou contas do nó local, D27), avanço de tempo no nó local, painel do dono, submissão com URL canônica e aviso de duplicidade, lista de casos, página do caso com as ações do estado e saque, tabela de agências. Erros customizados aparecem decodificados.
+- `docs/roteiro-de-validacao.md`: 12 cenários e leitura cruzada com perguntas da defesa.
+- `init.sh` passa a gerar a build da dApp.
+
+**Verificação:** `./init.sh` verde (111 testes + build da dApp). Na bancada, em nó local: caso revertido completo (reputações 80/108/103/103/100 e saque da caução), caso mantido depois de avançar o tempo e finalizado por conta sem papel, aviso de duplicidade, painel do dono (descredenciar, `InvalidConfig`, `NotCurrentlyAccredited`), `AuthorNotAllowed` decodificado. Sem erros no console. **Não testado:** MetaMask (o navegador de teste não tem a extensão).
+
+**Próximo passo:** a dupla executa o roteiro (F39) e decide o marco F19.
+
 ## 01/dez/2026 — Etapa 4+5 (reputação, `finalizeCase` e integração)
 
 **Feito**

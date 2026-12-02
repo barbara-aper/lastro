@@ -177,26 +177,31 @@
       "area": "claimcase",
       "responsavel": "dupla",
       "descricao": "Marco: ClaimCase congelado antes do deploy na Sepolia",
-      "verificacao": ["dupla confirma que o ClaimCase nao muda mais"],
+      "verificacao": [
+        "dupla confirma que o ClaimCase nao muda mais",
+        "decisao tomada depois do roteiro de validacao executado (F39)"
+      ],
       "passes": false
     },
     {
       "id": "F20",
-      "etapa": "6",
+      "etapa": "V",
       "area": "deploy",
       "responsavel": "A",
       "descricao": "scripts/deploy.ts no molde boilerplate (D18): implanta o Hub e grava ABI e endereco para o front",
       "verificacao": ["deploy em no local (npx hardhat node) funciona", "ABI e endereco gravados no frontend"],
-      "passes": false
+      "observacao": "Verificado em no local em 01/dez: deploy, addresses.json e ABIs do Hub e do ClaimCase em frontend/src/contracts/.",
+      "passes": true
     },
     {
       "id": "F21",
-      "etapa": "6",
+      "etapa": "V",
       "area": "deploy",
       "responsavel": "A",
       "descricao": "Script de credenciamento das agencias da demo",
       "verificacao": ["credencia uma lista de enderecos e confere isAccredited"],
-      "passes": false
+      "observacao": "Sem AGENCIES credencia as contas #1 a #5 do no local; rodar de novo pula as ja credenciadas.",
+      "passes": true
     },
     {
       "id": "F22",
@@ -209,11 +214,12 @@
     },
     {
       "id": "F23",
-      "etapa": "7",
+      "etapa": "V",
       "area": "dapp",
       "responsavel": "A",
       "descricao": "Conexao de carteira (MetaMask) e checagem de rede",
       "verificacao": ["conecta, mostra o endereco e avisa se a rede estiver errada"],
+      "observacao": "Conexao pelas contas do no local verificada (D27). Falta testar com a MetaMask, inclusive o aviso de rede sem Hub.",
       "passes": false
     },
     {
@@ -263,21 +269,23 @@
     },
     {
       "id": "F29",
-      "etapa": "7",
+      "etapa": "V",
       "area": "dapp",
       "responsavel": "A",
       "descricao": "Acoes do caso: submeter e publicar (fluxo guiado do autor, D12), contestar, entrar no painel, votar, finalizar e sacar",
       "verificacao": ["fluxo completo executado pela interface em no local", "casos em Open destacados como aguardando veredito"],
-      "passes": false
+      "observacao": "Executado pela bancada em 01/dez: submeter, publicar, contestar, painel, votar, finalizar e sacar (caso revertido), mais caso mantido apos avancar o tempo.",
+      "passes": true
     },
     {
       "id": "F30",
-      "etapa": "7",
+      "etapa": "V",
       "area": "dapp",
       "responsavel": "A",
       "descricao": "Painel do dono: credenciar, descredenciar e alterar configuracao",
       "verificacao": ["visivel so para o dono", "acoes refletidas nos eventos"],
-      "passes": false
+      "observacao": "Painel so aparece para a conta #0; credenciar, descredenciar e setConfig refletidos nas leituras; erros InvalidConfig e NotCurrentlyAccredited decodificados. Os eventos dessas acoes sao verificados em test/FactCheckHub.admin.ts.",
+      "passes": true
     },
     {
       "id": "F31",
@@ -331,6 +339,45 @@
       "responsavel": "dupla",
       "descricao": "Apresentacao de 4 a 5 min (Entrega 3) agendada e realizada",
       "verificacao": ["horario agendado na planilha da disciplina"],
+      "passes": false
+    },
+    {
+      "id": "F37",
+      "etapa": "V",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Bancada: lista de casos com getSummary (estado, prazos, veredito) e botao de avancar tempo so no no local (chainId 31337)",
+      "verificacao": [
+        "casos criados aparecem com estado e prazos corretos",
+        "avancar tempo libera a finalizacao em no local",
+        "botao de tempo nao aparece fora do no local"
+      ],
+      "observacao": "Estados, prazos e avanco de tempo verificados em no local. Falta conferir que o botao de tempo some fora do no local (Sepolia, Etapa 6).",
+      "passes": false
+    },
+    {
+      "id": "F38",
+      "etapa": "V",
+      "area": "docs",
+      "responsavel": "A",
+      "descricao": "docs/roteiro-de-validacao.md: cenarios manuais com resultado esperado e roteiro de leitura cruzada dos contratos com perguntas da defesa",
+      "verificacao": [
+        "cobre os quatro desfechos, duplicidade, revogacao no meio do caso e saque",
+        "cada cenario tem passos e resultado esperado (estado, reputacao, saldo)",
+        "leitura cruzada cobre FactCheckHub e ClaimCase"
+      ],
+      "passes": true
+    },
+    {
+      "id": "F39",
+      "etapa": "V",
+      "area": "validacao",
+      "responsavel": "dupla",
+      "descricao": "Roteiro de validacao executado pelas duas pessoas na bancada, em no local",
+      "verificacao": [
+        "cada cenario marcado como ok ou com problema registrado em docs/progresso.md",
+        "problemas encontrados corrigidos com teste automatizado ou registrados como limitacao"
+      ],
       "passes": false
     }
   ]

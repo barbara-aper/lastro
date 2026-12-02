@@ -36,7 +36,7 @@ feature_list.json Lista verificável de features
 init.sh           Checagem completa (dependências, build, typecheck, testes)
 ```
 
-Pastas ainda não criadas (`scripts/`, `frontend/`) aparecem nas etapas indicadas em `docs/plano.md`.
+Rodar localmente: `npm run local:node`, `npm run local:deploy` e `npm run front` (detalhes em `docs/roteiro-de-validacao.md`).
 
 ## Trabalhando com o Hardhat
 
