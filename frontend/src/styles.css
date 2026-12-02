@@ -41,6 +41,7 @@ dd { margin: 0; word-break: break-all; }
 dd ul { margin: 4px 0 0; padding-left: 18px; }
 code { font-size: 0.85em; }
 .muted { color: var(--muted); }
+.countdown { font-variant-numeric: tabular-nums; }
 .warning { background: var(--warn-bg); padding: 8px 12px; border-radius: 6px; }
 .tx { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 6px; margin: 12px 0; }
 .tx button { background: transparent; border: none; }

@@ -110,12 +110,36 @@ export function CaseDetail({ app, address, onClose }) {
 
 /// Prazo; no prazo que esta correndo, mostra quanto falta pelo relogio da cadeia.
 function Deadline({ at, now, active }) {
-  if (Number(at) === 0) return "—";
-  const left = Number(at) - Number(now);
+  const deadline = Number(at);
+  const chainTime = Number(now);
+  const [currentTime, setCurrentTime] = useState(chainTime);
+
+  useEffect(() => {
+    setCurrentTime(chainTime);
+    if (!active || deadline <= chainTime) return;
+
+    const timer = window.setInterval(() => {
+      setCurrentTime((current) => {
+        const next = Math.min(current + 1, deadline);
+        if (next === deadline) window.clearInterval(timer);
+        return next;
+      });
+    }, 1_000);
+    return () => window.clearInterval(timer);
+  }, [active, chainTime, deadline]);
+
+  if (deadline === 0) return "—";
+  const left = Math.max(0, deadline - currentTime);
+  const minutes = String(Math.floor(left / 60)).padStart(2, "0");
+  const seconds = String(left % 60).padStart(2, "0");
   return (
     <>
       {formatTime(at)}{" "}
-      {active && <span className="muted">({left > 0 ? `faltam ${Math.ceil(left / 60)} min` : "encerrado, pode finalizar"})</span>}
+      {active && (
+        <span className="muted countdown" role="timer">
+          ({left > 0 ? `faltam ${minutes}:${seconds}` : "00:00 · prazo encerrado, pode finalizar"})
+        </span>
+      )}
     </>
   );
 }

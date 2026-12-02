@@ -4,6 +4,17 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 02/dez/2026 — Etapa 7, F28 contagem regressiva dos prazos
+
+**Feito**
+- Os prazos ativos de contestação e revisão agora mostram `MM:SS` e atualizam a cada segundo, ancorados no horário do último bloco recebido.
+- Ao chegar a zero, o contador para e informa que o prazo encerrou. A interface é apenas informativa: o contrato continua decidindo se cada ação é válida.
+- F28 foi marcada como concluída. Nenhum contrato foi alterado; a validação ocorreu somente no nó local, sem transações na Sepolia.
+
+**Verificação:** no browser local, o prazo de contestação caiu de `05:00` para `04:58` e chegou a `00:00` após avançar 5 minutos. O prazo de revisão iniciou em `09:55` após contestar e chegou a `00:00` após avançar 10 minutos. `./init.sh` passou com normalização de CRLF apenas em cópia temporária: build, typecheck, 118 testes e build de produção do front.
+
+**Próximo passo:** Etapa 7 — F31, exportação do veredito no formato ClaimReview.
+
 ## 02/dez/2026 — Etapa 7, F27 alertas de contestação
 
 **Feito**

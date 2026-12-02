@@ -269,7 +269,8 @@
       "responsavel": "A",
       "descricao": "Contagem regressiva dos prazos de contestacao e de revisao",
       "verificacao": ["contador inicia na publicacao/contestacao e zera no prazo"],
-      "passes": false
+      "observacao": "No browser local, os contadores de contestacao e revisao atualizaram a cada segundo e chegaram a 00:00 ao avancar o relogio da cadeia. ./init.sh passou com 118 testes.",
+      "passes": true
     },
     {
       "id": "F29",
