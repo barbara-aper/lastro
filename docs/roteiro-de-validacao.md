@@ -148,6 +148,77 @@ Perguntas-guia:
 
 **Este é o último momento para mudar o ClaimCase sem custo.** Depois do marco, só com novo deploy.
 
+#### Respostas registradas para C12 (validação individual, 02/dez)
+
+- **Endereços das agências:** a conta dona precisa dos endereços públicos para credenciar ou
+  descredenciar agências; não precisa nem deve obter as chaves privadas delas. No nó local, as
+  contas de teste podem ser identificadas pelo terminal do `hardhat node`; fora dele, cada agência
+  deve fornecer seu endereço público. Como melhoria de usabilidade para a Etapa 7, a interface pode
+  exibir os endereços completos e oferecer uma ação para copiá-los.
+- **Eventos e reputação por alegação:** os eventos de ciclo de vida do ClaimCase carregam
+  `contentHash` indexado, o que permite filtrar logs pela alegação. A exceção é `Withdrawn`, que
+  indexa a conta beneficiária, mas não o `contentHash`; ainda é possível associar esse saque ao
+  caso pelo endereço do contrato que emitiu o log e pelo mapeamento do Hub. O evento
+  `ReputationUpdated`, emitido pelo Hub, também não inclui `contentHash`. Ainda assim, a dApp pode
+  associar as mudanças de reputação à alegação correlacionando, pelo hash da transação, esse evento
+  com `CaseFinalized`: o Hub executa a finalização, a atualização de reputação e a liquidação na
+  mesma chamada atômica. Para mostrar a variação numérica por alegação, a interface compara a
+  reputação anterior com o novo valor emitido. Incluir `contentHash` diretamente em eventos do Hub
+  ou em `Withdrawn` exigiria mudança coordenada dos contratos/ABI; não é necessário para montar a
+  linha do tempo básica prevista para a Etapa 7.
+- **Mensagens de erro:** nomes como `NotAccredited()` e mensagens da biblioteca como
+  `network does not support ENS` são úteis para depuração, mas pouco explicativos para o usuário.
+  A interface deve traduzi-los para frases com a causa e a ação esperada. No painel do dono, deve
+  validar o endereço completo antes de chamar o contrato e orientar a pessoa a informar um endereço
+  `0x` válido, em vez de deixar o ethers tentar resolvê-lo como nome ENS.
+
+#### O que ainda fica pendente
+
+As observações abaixo não significam que todas sejam requisitos da entrega. Elas separam melhorias
+de interface, um recurso opcional e uma decisão que só é necessária se o escopo dos eventos mudar.
+
+- **Facilitar a identificação das agências (melhoria de interface, Etapa 7):** mostrar os
+  endereços públicos completos das agências em um lugar fácil de encontrar, especialmente no painel
+  do dono, e permitir copiá-los. Isso evita procurar endereços no terminal ou pedir que a pessoa
+  digite um endereço que já está registrado. A conta dona usa o endereço para credenciar ou
+  descredenciar; não precisa acessar a chave privada da agência. A validação deve confirmar que o
+  valor é um endereço Ethereum válido antes de enviar a transação.
+- **Tornar erros compreensíveis (melhoria de interface, Etapa 7):** antes de enviar uma transação,
+  validar campos como o endereço da agência. Se o contrato rejeitar a ação, trocar erros conhecidos
+  por uma explicação em português e indicar o que fazer — por exemplo, informar que só o dono pode
+  credenciar agências, em vez de mostrar apenas `NotOwner`. Se a pessoa rejeitar a transação na
+  carteira, ou houver falha de rede, informar isso separadamente; não apresentar esses casos como se
+  fossem uma rejeição do contrato.
+- **Ações após o prazo de revisão (decisão de UX da dupla):** durante a validação, foi observado que
+  os botões "Entrar no painel" e "Votar" continuavam visíveis depois do prazo de revisão. A sugestão
+  foi ocultá-los quando o prazo termina, pois nessas condições o contrato já não aceita essas ações;
+  deixá-los visíveis pode levar a pessoa a tentar uma transação que será rejeitada. A alteração foi
+  retirada para que a dupla decida como quer tratar o caso: ocultar o botão, desabilitá-lo com uma
+  explicação ("prazo encerrado") ou manter a ação visível e explicar o erro após a tentativa. Em
+  qualquer opção, o contrato continua sendo a autoridade sobre o prazo; o relógio da interface pode
+  estar momentaneamente desatualizado.
+- **Mostrar a variação de reputação por alegação (recurso opcional):** não é necessário alterar
+  contratos para uma primeira versão. A interface pode agrupar `CaseFinalized` e
+  `ReputationUpdated` pelo hash da transação e relacionar a atualização às agências daquele caso.
+  Como `ReputationUpdated` informa o novo valor, a variação pode ser calculada comparando-o com o
+  valor anterior da agência. Isso exige trabalho de leitura e apresentação na dApp, mas não é
+  requisito da linha do tempo básica descrita em F24.
+- **Decidir se algum evento precisa de `contentHash` (decisão da dupla, apenas se necessário):**
+  hoje, `Withdrawn` pode ser associado ao caso pelo endereço do contrato que emitiu o evento; e
+  `ReputationUpdated`, à finalização pelo hash da transação. Portanto, a ausência de `contentHash`
+  nesses dois eventos não impede os recursos básicos previstos. Só é preciso mudar os eventos se a
+  dApp tiver de localizar saques ou mudanças de reputação filtrando diretamente por
+  `contentHash`, sem fazer essas associações. Se isso for desejado, decidam e combinem a alteração
+  antes do marco de congelamento: mudanças no ClaimCase depois dele exigem um novo deploy do Hub
+  para que os novos casos usem o bytecode atualizado. Contratos já implantados e seus eventos
+  antigos continuam existindo; a interface teria de considerar os endereços/versões anteriores.
+
+**O que bloqueia o congelamento:** a execução e o registro do roteiro pelas duas pessoas (F39) e a
+confirmação conjunta de que o ClaimCase não precisará de mudanças (F19). As melhorias de endereços
+e mensagens são de interface e, por si sós, não exigem alterar o ClaimCase. O recurso de reputação
+por alegação também pode ser implementado na dApp sem mudar contratos. A decisão sobre eventos só
+vira bloqueadora se a dupla concluir que precisa dessa filtragem direta antes do congelamento.
+
 ## 3. Leitura cruzada
 
 Cada pessoa explica para a outra o contrato que **não** escreveu, com o código aberto, função por

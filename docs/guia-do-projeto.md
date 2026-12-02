@@ -126,10 +126,12 @@ Sepolia.
 | Finalizar | `Hub.finalizeCase` | qualquer pessoa | `canFinalize()` verdadeiro | `CaseFinalized`, `ReputationUpdated`, `StakeSettled` (→ `Finalized`) |
 | Sacar | `withdraw` | beneficiário | crédito maior que zero | `Withdrawn` |
 
-Todos os eventos do ClaimCase têm `bytes32 indexed contentHash` como primeiro campo indexado. A
-página de consulta calcula o hash da URL e filtra os logs de **todos** os casos de uma vez,
-reconstruindo a linha do tempo sem guardar histórico no estado. O "caso" de um log é esse hash mais
-o endereço do contrato que o emitiu.
+Os seis eventos do ciclo de vida do ClaimCase (`VerdictPublished`, `VerdictContested`, `PanelJoined`,
+`ReviewVoteCast`, `CaseFinalized` e `StakeSettled`) têm `bytes32 indexed contentHash`. `Withdrawn`
+é a exceção: indexa a conta que sacou, não o hash. A página de consulta calcula o hash da URL e pode
+filtrar os logs dos seis eventos do ciclo de vida de **todos** os casos de uma vez, reconstruindo a
+linha do tempo sem guardar histórico no estado. O "caso" de um log é esse hash mais o endereço do
+contrato que o emitiu.
 
 **Identificação do conteúdo:** `contentHash = keccak256(UTF-8 da URL canônica)`. A normalização da
 URL está na decisão D13 e é implementada uma única vez em `shared/canonical-url.js`, usado pelos
