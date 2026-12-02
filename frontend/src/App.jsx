@@ -21,6 +21,7 @@ import { CaseList } from "./components/CaseList.jsx";
 import { CaseDetail } from "./components/CaseDetail.jsx";
 import { AgencyTable } from "./components/AgencyTable.jsx";
 import { ClaimTimeline } from "./components/ClaimTimeline.jsx";
+import { LiveFeed } from "./components/LiveFeed.jsx";
 
 export function App() {
   const [wallet, setWallet] = useState(null); // { provider, signer, account, chainId, mode }
@@ -157,6 +158,11 @@ export function App() {
         provider={timelineProvider}
         networkLabel={timelineNetworkLabel}
         deploymentBlock={timelineDeploymentBlock}
+      />
+      <LiveFeed
+        hubAddress={timelineHubAddress}
+        provider={timelineProvider}
+        networkLabel={timelineNetworkLabel}
       />
 
       {wallet && !hubAddress && (

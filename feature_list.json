@@ -239,7 +239,8 @@
       "responsavel": "A",
       "descricao": "Feed ao vivo de novas checagens e vereditos (listeners ethers.js)",
       "verificacao": ["novo ClaimSubmitted/VerdictPublished aparece sem recarregar a pagina"],
-      "passes": false
+      "observacao": "Acompanha novos ClaimSubmitted e VerdictPublished de casos existentes ou recem-submetidos enquanto a pagina esta aberta; exibe ate 20 eventos recentes da sessao, sem historico apos recarregar.",
+      "passes": true
     },
     {
       "id": "F26",

@@ -4,6 +4,17 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 02/dez/2026 — Etapa 7, F25 feed ao vivo
+
+**Feito**
+- Adicionado feed público que escuta `ClaimSubmitted` no Hub e `VerdictPublished` nos ClaimCase existentes e nos que forem submetidos enquanto a página estiver aberta.
+- O feed deduplica e ordena os eventos mais recentes, exibe até 20 por sessão e remove os listeners ao trocar de rede/provider ou desmontar o componente. Não carrega histórico ao abrir/recarregar a página.
+- F25 foi marcada como concluída. A implementação e a validação foram somente no nó local; nenhuma transação foi enviada à Sepolia.
+
+**Verificação:** teste de integração confirmou veredito em caso já existente e sequência de submissão + veredito em caso novo. No browser, a checagem e o veredito apareceram no feed sem recarregar (URL permaneceu igual). `./init.sh` passou com normalização de CRLF apenas em arquivo temporário: build, typecheck, 115 testes e build de produção do front.
+
+**Próximo passo:** Etapa 7 — F26, ranking de reputação atualizado ao vivo.
+
 ## 02/dez/2026 — Etapa 7, F24 consulta pública por URL
 
 **Feito**
