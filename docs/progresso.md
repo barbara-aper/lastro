@@ -4,6 +4,28 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 03/dez/2026 — Etapa 8, hospedagem no GitHub Pages (F33, parcial)
+
+**Feito**
+- `.github/workflows/pages.yml`: a cada push na `main` (ou manualmente), instala e compila o `frontend/` e publica `frontend/dist` no GitHub Pages. URL esperada: https://barbara-aper.github.io/lastro/ (D23 passa a vigente).
+- O seletor "Conta do nó local" só aparece quando a dApp roda em `localhost`/`127.0.0.1`; no site publicado ele não teria nó para conectar. O subtítulo da página deixou de ser "bancada de validação".
+- README com o link da dApp publicada.
+
+**Verificação:** clone limpo + `npm ci` + `npm run build` em `frontend/` (os mesmos passos do workflow); a build servida em `http://lastro.localhost:8080/lastro/` carregou os assets pelo subcaminho, escondeu o seletor do nó local, consultou uma URL na Sepolia ("Nenhum caso encontrado") e conectou o feed à Sepolia, sem erros no console. O workflow em si ainda não rodou no GitHub.
+
+**Próximo passo (humanos):** ativar o Pages com Source = GitHub Actions, fazer o merge `raphael → main` e conferir a URL pública; então marcar F32 e F33.
+
+## 03/dez/2026 — Etapa 8, README para visitantes (F32, parcial)
+
+**Feito**
+- `README.md` reescrito para quem chega ao repositório: o que o Lastro faz, funcionalidades, rede pública na Sepolia, pré-requisitos, instalação, como rodar tudo localmente sem MetaMask, como usar com a Sepolia, testes, como implantar o próprio Hub, estrutura e licença. Decisões e detalhes internos ficam em `docs/`, que o README indica.
+- O texto de exemplo do Hardhat (em inglês) e as instruções de OP mainnet, que não se aplicam, saíram.
+- `test/contratos/BytecodeSize.ts` é pulado com `--coverage`, para que o comando de cobertura do README não mostre uma falha causada pela instrumentação.
+
+**Verificação:** clone limpo do repositório (com as mudanças desta sessão aplicadas), `npm install`, `npm --prefix frontend install` e `./init.sh`: 50 testes e build da dApp passaram. `npx hardhat test --coverage`: 49 passando e 1 pulado. Links internos do README conferidos.
+
+**Próximo passo:** publicar a dApp (F33, D23) e acrescentar o link ao README; então F32 pode ser marcada.
+
 ## 03/dez/2026 — Revisão da suíte de testes (127 → 50)
 
 **Feito**

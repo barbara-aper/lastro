@@ -142,7 +142,7 @@ export function App() {
   return (
     <div className="page">
       <header>
-        <h1>Lastro <small>bancada de validação</small></h1>
+        <h1>Lastro <small>registro público de checagens</small></h1>
         <WalletBar
           wallet={wallet}
           localAccounts={localAccounts}

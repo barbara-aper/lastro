@@ -309,6 +309,7 @@
       "responsavel": "A",
       "descricao": "README com arquitetura, decisoes, limitacoes, enderecos na Sepolia, link da dApp e como rodar",
       "verificacao": ["clone limpo + ./init.sh passa seguindo o README"],
+      "observacao": "03/dez: README reescrito para visitantes (funcionalidades, rede publica, como rodar local e na Sepolia, testes, deploy, estrutura); decisoes e detalhes internos ficam em docs/, por pedido da Pessoa A. Clone limpo + instalacao do README + ./init.sh passou (50 testes e build). Falta o link da dApp publicada, que entra com F33.",
       "passes": false
     },
     {
@@ -318,6 +319,7 @@
       "responsavel": "A",
       "descricao": "dApp acessivel via http (D23)",
       "verificacao": ["URL publica abre a dApp conectada ao Hub na Sepolia"],
+      "observacao": "03/dez: workflow .github/workflows/pages.yml (build do frontend/ e deploy no Pages a cada push na main). Build reproduzida em clone limpo e servida em subcaminho (/lastro/): consulta por URL na Sepolia e feed funcionaram, sem erros no console. Falta ativar o Pages (Source = GitHub Actions), fazer o merge na main e abrir a URL publica.",
       "passes": false
     },
     {
