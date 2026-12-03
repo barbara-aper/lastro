@@ -4,6 +4,17 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 03/dez/2026 — Etapa 7, identidade "Carimbo" e interface minimalista (F47; D35)
+
+**Feito** (só frontend, branch `ui_ux`)
+- Paleta e fontes da direção Carimbo em `styles.css` (tokens no `:root`): cabeçalho azul-tinta, dourado só na marca, na aba ativa e no papel da conta, fundo cinza-azulado, cartões sem sombra, selos de estado reajustados.
+- Cabeçalho numa barra só: marca "LASTRO" em carimbo, abas e carteira. Slogan "Fatos checados, com registro que ninguém apaga." só na tela inicial; título da aba e ícone com a nova paleta.
+- Removidos os textos explicativos: introdução de Nova alegação, Consultar URL, Agências e Administração; dicas de campos; títulos repetidos dos blocos de ação; explicações de reputação, caução e configuração. Indicadores "ao vivo" viraram um ponto ao lado do título.
+
+**Verificação:** `./init.sh` verde (52 testes e build da dApp). No browser local: tela inicial, caso aberto com ação bloqueada e motivo, 375 px sem rolagem horizontal, fonte Archivo carregada na marca, sem erros no console.
+
+**Próximo passo:** a dupla revisa a branch `ui_ux` e decide o merge na `main`.
+
 ## 03/dez/2026 — Etapa 7, acabamento visual da interface (F46; D34)
 
 **Feito** (só frontend, branch `ui_ux`; tokens, selos de estado, etapas do caso e "Dados técnicos" já tinham entrado com F45)

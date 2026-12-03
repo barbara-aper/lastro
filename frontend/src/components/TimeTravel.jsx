@@ -18,10 +18,10 @@ export function TimeTravel({ chainTime, onDone }) {
   return (
     <div className="dev-bar" role="region" aria-label="Ferramentas do nó local">
       <span>
-        <strong>Ambiente de teste</strong> · relógio da rede: {formatTime(chainTime)}
+        <strong>Nó local</strong> · <time>{formatTime(chainTime)}</time>
       </span>
       <span className="row">
-        Avançar o tempo:
+        Avançar
         {STEPS.map(([label, s]) => (
           <button key={s} className="ghost small" onClick={() => advance(s)}>
             {label}

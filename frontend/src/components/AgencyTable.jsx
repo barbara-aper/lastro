@@ -53,15 +53,9 @@ export function AgencyTable({ app }) {
 
   return (
     <section className="card">
-      <h2>Agências</h2>
-      <p className="muted" role="status">
-        Ordenadas por reputação, que começa em 100. Sobe quando o veredito da agência é mantido, quando a contestação dela é
-        aceita ou quando ela vota com a maioria do painel; cai quando o veredito é revertido ou a contestação é rejeitada.{" "}
-        <span className="small">
-          <span className={`dot ${ready ? "live" : ""}`} aria-hidden="true" />
-          {ready ? "Atualizado automaticamente." : "Conectando…"}
-        </span>
-      </p>
+      <h2>
+        Agências <span className={`dot ${ready ? "live" : ""}`} role="status" aria-label={ready ? "Ao vivo" : "Conectando"} title={ready ? "Ao vivo" : "Conectando…"} />
+      </h2>
       {error && <p className="notice error" role="alert">{error}</p>}
       <div className="table-scroll">
         <table>

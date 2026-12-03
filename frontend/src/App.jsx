@@ -193,9 +193,18 @@ export function App() {
       </a>
       <header className="topbar">
         <div className="topbar-inner">
-          <a className="brand" href="#casos" onClick={() => go("casos")}>
-            Lastro <small>registro público de checagens</small>
+          <a className="brand" href="#casos" aria-label="Lastro, início">
+            <span>LASTRO</span>
           </a>
+          <nav className="tabs" aria-label="Seções">
+            {Object.entries(VIEWS)
+              .filter(([key]) => available[key])
+              .map(([key, label]) => (
+                <a key={key} href={`#${key}`} className={key === current ? "active" : ""} aria-current={key === current ? "page" : undefined}>
+                  {label}
+                </a>
+              ))}
+          </nav>
           <WalletBar
             wallet={wallet}
             localAccounts={localAccounts}
@@ -205,15 +214,6 @@ export function App() {
             isOwner={app?.isOwner}
           />
         </div>
-        <nav className="tabs" aria-label="Seções">
-          {Object.entries(VIEWS)
-            .filter(([key]) => available[key])
-            .map(([key, label]) => (
-              <a key={key} href={`#${key}`} className={key === current ? "active" : ""} aria-current={key === current ? "page" : undefined}>
-                {label}
-              </a>
-            ))}
-        </nav>
       </header>
 
       {app && wallet.chainId === LOCAL_CHAIN_ID && <TimeTravel chainTime={app.chainTime} onDone={() => setVersion((v) => v + 1)} />}
@@ -223,7 +223,7 @@ export function App() {
           <AlertsBanner feed={feed} onOpenCase={openCase} />
           {wallet && !hubAddress && (
             <p className="notice warning">
-              O Lastro não está disponível na rede conectada ({networkName(wallet.chainId)}). Troque a carteira para a Sepolia.
+              Rede não suportada ({networkName(wallet.chainId)}). Troque a carteira para a Sepolia.
             </p>
           )}
 
@@ -260,21 +260,16 @@ export function App() {
   );
 }
 
-/// Tela inicial sem carteira: o que o Lastro e e os dois caminhos possiveis.
 function ConnectPrompt({ onConnect, onConsult }) {
   return (
     <section className="card intro">
-      <h2>Checagens de fatos registradas na blockchain</h2>
-      <p>
-        Agências de checagem publicam vereditos sobre conteúdos da internet. Outras agências podem contestá-los, e um painel de
-        revisão decide. Tudo fica registrado publicamente.
-      </p>
+      <h2>Registro que ninguém apaga.</h2>
       <div className="row">
         <button className="primary" onClick={onConnect}>
           Conectar carteira
         </button>
         <button className="ghost" onClick={onConsult}>
-          Consultar uma URL sem conectar
+          Consultar uma URL
         </button>
       </div>
     </section>

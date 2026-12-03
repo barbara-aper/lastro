@@ -38,9 +38,6 @@ export function SubmitClaim({ app, onOpenCase }) {
   return (
     <section className="card narrow">
       <h2>Nova alegação</h2>
-      <p className="muted">
-        Registre o conteúdo que sua agência vai checar. Depois de submeter, você publica o veredito na página do caso.
-      </p>
       <form onSubmit={submit} className="form-stack">
         <label>
           Endereço (URL) do conteúdo
@@ -49,16 +46,15 @@ export function SubmitClaim({ app, onOpenCase }) {
         {error && <p className="field-error">Esta URL não é válida: {error}</p>}
         {existing && (
           <div className="notice warning">
-            Já existe um caso para esta URL. Cada conteúdo só pode ser checado uma vez.{" "}
+            Já existe um caso para esta URL.{" "}
             <button type="button" className="ghost" onClick={() => onOpenCase(existing)}>
-              Abrir o caso existente
+              Abrir caso
             </button>
           </div>
         )}
         <label>
           Snapshot do conteúdo (CID no IPFS)
           <input placeholder="bafy…" value={cid} onChange={(e) => setCid(e.target.value)} />
-          <span className="hint">Uma cópia do conteúdo guardada no IPFS, para o registro não depender da página original.</span>
         </label>
         <div>
           <button type="submit" className="primary" disabled={!hash || !cid.trim() || Boolean(existing)}>

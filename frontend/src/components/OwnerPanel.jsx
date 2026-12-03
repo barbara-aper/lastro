@@ -46,8 +46,7 @@ export function OwnerPanel({ app }) {
   return (
     <div className="stack">
       <section className="card">
-        <h2>Credenciamento de agências</h2>
-        <p className="muted">Agências credenciadas podem submeter alegações, publicar vereditos, contestar e revisar casos.</p>
+        <h2>Credenciamento</h2>
         <div className="form-grid">
           <label>
             Agência já registrada
@@ -68,15 +67,6 @@ export function OwnerPanel({ app }) {
         {trimmed && !valid && (
           <p className="field-error" role="alert">
             Endereço inválido: use o formato 0x seguido de 40 caracteres hexadecimais.
-          </p>
-        )}
-        {status && (
-          <p className="hint">
-            {status === "credenciada"
-              ? "Esta agência está credenciada."
-              : status === "descredenciada"
-                ? "Esta agência foi descredenciada. Ao credenciá-la de novo, ela mantém a reputação que tinha."
-                : "Agência nova: começa com reputação 100."}
           </p>
         )}
         <div className="row">
@@ -142,8 +132,7 @@ function ConfigForm({ form, setForm, onSave }) {
 
   return (
     <section className="card">
-      <h2>Configuração dos novos casos</h2>
-      <p className="muted">Vale só para casos submetidos depois da alteração; os casos existentes mantêm a configuração com que foram criados.</p>
+      <h2>Configuração de novos casos</h2>
       <form onSubmit={save}>
         <div className="form-grid">
           {field("contestationWindow", "Janela de contestação (minutos)", contestation ? `= ${humanDuration(contestation)}` : "")}

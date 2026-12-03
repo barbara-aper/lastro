@@ -83,11 +83,6 @@ export function ClaimTimeline({ hubAddress, provider, networkLabel, deploymentBl
   return (
     <section className="card narrow">
       <h2>Consultar uma URL</h2>
-      <p className="muted">
-        {networkLabel === "Sepolia"
-          ? "Veja se um conteúdo já foi checado e todo o histórico do caso. Não é preciso conectar uma carteira."
-          : "Consulta no nó local (ambiente de teste)."}
-      </p>
       <form onSubmit={search}>
         <div className="row">
           <input
@@ -110,7 +105,7 @@ export function ClaimTimeline({ hubAddress, provider, networkLabel, deploymentBl
           ) : (
             <>
               <VerdictSummary events={result.events} />
-              <h3>Histórico do caso</h3>
+              <h3>Histórico</h3>
               {result.events.length === 0 ? (
                 <p className="notice warning">O caso existe, mas o histórico dele não foi encontrado na rede.</p>
               ) : (
@@ -127,7 +122,7 @@ export function ClaimTimeline({ hubAddress, provider, networkLabel, deploymentBl
               {result.claimReview ? (
                 <ClaimReviewExport review={result.claimReview} contentHash={result.contentHash} />
               ) : (
-                <p className="muted">A exportação no formato ClaimReview fica disponível quando o caso for finalizado.</p>
+                null
               )}
             </>
           )}
@@ -169,15 +164,15 @@ function VerdictSummary({ events }) {
   let verdict = 0;
   if (finalized) {
     verdict = Number(finalized.args.finalVerdict);
-    status = `Caso encerrado · resultado: ${OUTCOMES[Number(finalized.args.outcome)]}`;
+    status = `Encerrado · ${OUTCOMES[Number(finalized.args.outcome)]}`;
   } else if (contested) {
     verdict = Number(published?.args.verdict ?? 0);
-    status = "Veredito contestado, em revisão por outras agências";
+    status = "Contestado · em revisão";
   } else if (published) {
     verdict = Number(published.args.verdict);
-    status = "Veredito publicado; ainda pode ser contestado até o fim da janela";
+    status = "Publicado · aberto a contestação";
   } else {
-    status = "Em checagem: a agência ainda não publicou o veredito";
+    status = "Em checagem";
   }
 
   return (

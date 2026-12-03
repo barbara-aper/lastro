@@ -486,6 +486,20 @@
       ],
       "observacao": "03/dez, branch ui_ux. ./init.sh passou (52 testes e build). Validado no browser local (selo e filtro para a autora, resumo da consulta, barras de reputacao, config 5/10 min gravada como 300/600 s, 375 px); sem erros no console.",
       "passes": true
+    },
+    {
+      "id": "F47",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Identidade visual 'Carimbo' e interface minimalista (D35): paleta azul-tinta e dourado, marca em carimbo, abas no cabecalho e telas sem frases explicativas",
+      "verificacao": [
+        "cabecalho com a marca LASTRO em carimbo, abas e carteira numa barra so, sem subtitulo",
+        "telas sem paragrafos explicativos; permanecem rotulos, estados, proximo passo do caso e motivos de acao indisponivel",
+        "pares de texto com contraste de pelo menos 4,5:1; sem rolagem horizontal em 375 px"
+      ],
+      "observacao": "03/dez, branch ui_ux. ./init.sh passou (52 testes e build). Validado no browser local (tela inicial, caso aberto, 375 px, fonte carregada); sem erros no console.",
+      "passes": true
     }
   ]
 }

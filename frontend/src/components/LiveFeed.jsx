@@ -80,14 +80,18 @@ export function LiveFeedPanel({ feed, networkLabel, onOpenCase }) {
   const { events, error, ready } = feed;
   return (
     <section className="card feed" aria-label="Atividade recente">
-      <h2>Atividade recente</h2>
-      <p className="muted small" role="status">
-        <span className={`dot ${ready ? "live" : ""}`} aria-hidden="true" />
-        {ready ? `Ao vivo · ${networkLabel}` : "Conectando…"}
-      </p>
+      <h2>
+        Atividade{" "}
+        <span
+          className={`dot ${ready ? "live" : ""}`}
+          role="status"
+          aria-label={ready ? `Ao vivo, ${networkLabel}` : "Conectando"}
+          title={ready ? `Ao vivo · ${networkLabel}` : "Conectando…"}
+        />
+      </h2>
       {error && <p className="notice error" role="alert">{error}</p>}
       {events.length === 0 ? (
-        <p className="muted small">Novas alegações, vereditos e contestações aparecem aqui assim que acontecem.</p>
+        <p className="muted small">Sem atividade ainda.</p>
       ) : (
         <ol className="feed-list" aria-live="polite">
           {events.map((event) => (

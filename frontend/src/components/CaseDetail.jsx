@@ -93,14 +93,14 @@ export function CaseDetail({ app, address, onClose }) {
 
       {anyAction && (
         <div className="actions">
-          <h3>O que você pode fazer</h3>
+          <h3>Ações</h3>
           {actions.publish.show && (
-            <ActionBlock title="Publicar o veredito" action={actions.publish}>
+            <ActionBlock action={actions.publish}>
               <PublishForm disabled={!actions.publish.enabled} onSend={(v, cid) => send("Publicar veredito", () => claim.publishVerdict(v, cid))} />
             </ActionBlock>
           )}
           {actions.contest.show && (
-            <ActionBlock title="Contestar o veredito" action={actions.contest}>
+            <ActionBlock action={actions.contest}>
               <ContestForm
                 minStake={config.minStake}
                 disabled={!actions.contest.enabled}
@@ -109,28 +109,26 @@ export function CaseDetail({ app, address, onClose }) {
             </ActionBlock>
           )}
           {actions.joinPanel.show && (
-            <ActionBlock title="Revisar o caso" action={actions.joinPanel}>
-              <p className="hint">Entre no painel de revisão para votar no veredito correto quando o painel estiver completo.</p>
+            <ActionBlock action={actions.joinPanel}>
               <button className="primary" disabled={!actions.joinPanel.enabled} onClick={() => send("Entrar no painel", () => claim.joinPanel())}>
                 Entrar no painel
               </button>
             </ActionBlock>
           )}
           {actions.vote.show && (
-            <ActionBlock title="Votar" action={actions.vote}>
+            <ActionBlock action={actions.vote}>
               <VoteForm disabled={!actions.vote.enabled} onSend={(v) => send("Votar", () => claim.castVote(v))} />
             </ActionBlock>
           )}
           {actions.finalize.show && (
-            <ActionBlock title="Finalizar o caso" action={actions.finalize}>
-              <p className="hint">Apura o resultado e atualiza a reputação das agências. Qualquer conta pode fazer isso.</p>
+            <ActionBlock action={actions.finalize}>
               <button className="primary" onClick={() => send("Finalizar caso", () => hub.finalizeCase(s.contentHash))}>
                 Finalizar caso
               </button>
             </ActionBlock>
           )}
           {actions.withdraw.show && (
-            <ActionBlock title="Sacar seu saldo" action={actions.withdraw}>
+            <ActionBlock action={actions.withdraw}>
               <button className="primary" onClick={() => send("Sacar", () => claim.withdraw())}>
                 Sacar {formatEther(credits)} ETH
               </button>
@@ -139,7 +137,7 @@ export function CaseDetail({ app, address, onClose }) {
         </div>
       )}
 
-      <h3>Resumo</h3>
+      <h3>Detalhes</h3>
       <dl>
         <dt>Agência autora</dt>
         <dd>
@@ -226,11 +224,10 @@ export function CaseDetail({ app, address, onClose }) {
   );
 }
 
-/// Bloco de uma acao: titulo, motivo quando indisponivel e o formulario.
-function ActionBlock({ title, action, children }) {
+/// Bloco de uma acao: motivo quando indisponivel e o formulario.
+function ActionBlock({ action, children }) {
   return (
     <div className={`action ${action.enabled ? "" : "unavailable"}`}>
-      <h4>{title}</h4>
       {action.reason && <p className="reason">{action.reason}</p>}
       {children}
     </div>
@@ -321,7 +318,6 @@ function ContestForm({ minStake, disabled, onSend }) {
         <input value={stake} disabled={disabled} inputMode="decimal" onChange={(e) => setStake(e.target.value)} />
       </label>
       {!disabled && stakeError && <p className="field-error">{stakeError}</p>}
-      <p className="hint">A caução volta para você se o veredito for revertido ou o resultado for inconclusivo. Se o painel mantiver o veredito, ela é dividida entre os revisores da maioria.</p>
       <ConfirmButton
         disabled={disabled || !ready}
         confirm={`Contestar este veredito depositando ${stake.trim()} ETH de caução?`}
