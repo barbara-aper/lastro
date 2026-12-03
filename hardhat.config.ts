@@ -26,11 +26,15 @@ export default defineConfig({
       type: "edr-simulated",
       chainType: "l1",
     },
+    // Etapa 6 (D28). O RPC padrao e o publico indicado pela professora (nao e segredo); a chave
+    // privada da conta que implanta (vira a dona do Hub) fica no keystore:
+    //   npx hardhat keystore set PRIVATE_KEY
+    // Uma variavel de ambiente com o mesmo nome tem prioridade sobre o keystore e sobre o padrao.
     sepolia: {
       type: "http",
       chainType: "l1",
-      url: configVariable("SEPOLIA_RPC_URL"),
-      accounts: [configVariable("SEPOLIA_PRIVATE_KEY")],
+      url: configVariable("SEPOLIA_RPC_URL", { default: "https://ethereum-sepolia-rpc.publicnode.com" }),
+      accounts: [configVariable("PRIVATE_KEY")],
     },
   },
 });

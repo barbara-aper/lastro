@@ -126,10 +126,14 @@ Sepolia.
 | Finalizar | `Hub.finalizeCase` | qualquer pessoa | `canFinalize()` verdadeiro | `CaseFinalized`, `ReputationUpdated`, `StakeSettled` (→ `Finalized`) |
 | Sacar | `withdraw` | beneficiário | crédito maior que zero | `Withdrawn` |
 
-Todos os eventos do ClaimCase têm `bytes32 indexed contentHash` como primeiro campo indexado. A
-página de consulta calcula o hash da URL e filtra os logs de **todos** os casos de uma vez,
-reconstruindo a linha do tempo sem guardar histórico no estado. O "caso" de um log é esse hash mais
-o endereço do contrato que o emitiu.
+Os seis eventos do ciclo de vida do ClaimCase (`VerdictPublished`, `VerdictContested`, `PanelJoined`,
+`ReviewVoteCast`, `CaseFinalized` e `StakeSettled`) têm `bytes32 indexed contentHash`. `Withdrawn`
+é a exceção: indexa a conta que sacou, não o hash. A página de consulta calcula o hash da URL,
+encontra o `ClaimSubmitted` no Hub desde o bloco de deploy e, a partir desse bloco, filtra no
+ClaimCase específico os seis eventos do ciclo de vida. O script de deploy grava esse bloco em
+`frontend/src/contracts/deployment-blocks.json`. Cada consulta é dividida em intervalos de até
+50 mil blocos para respeitar o limite do RPC público, reconstruindo a linha do tempo sem guardar
+histórico no estado. O "caso" de um log é esse hash mais o endereço do contrato que o emitiu.
 
 **Identificação do conteúdo:** `contentHash = keccak256(UTF-8 da URL canônica)`. A normalização da
 URL está na decisão D13 e é implementada uma única vez em `shared/canonical-url.js`, usado pelos
@@ -165,6 +169,7 @@ Contadores de `AgencyInfo`:
 
 - **Caso preso em `Open`:** se o autor nunca publica o veredito (ou é descredenciado antes), o caso não pode ser finalizado e aquele `contentHash` fica bloqueado para sempre. Corrigir exigiria mudar a struct `Config` (congelada). Decisão D12: documentar e a dApp guiar o autor a publicar logo após submeter.
 - **Painel que não enche:** se menos de `panelSize` agências entrarem até o prazo, não há votação; o caso finaliza como inconclusivo e a caução volta ao contestante.
+- **Histórico do RPC público:** a consulta por URL usa o RPC da Sepolia sem indexador externo (D32). O RPC limita cada busca a 50 mil blocos e poda parte do histórico; por isso a dApp começa no bloco de deploy do Hub, mas logs mais antigos que a retenção do provedor podem não estar disponíveis.
 
 ## 10. Cobertura dos requisitos da especificação
 
@@ -183,6 +188,6 @@ Contadores de `AgencyInfo`:
 
 - Setup e checagem completa: `./init.sh` (instala dependências, compila, faz typecheck e roda os testes).
 - Testes: `npx hardhat test`. Typecheck: `npx hardhat build && npx tsc --noEmit`.
-- Testes em TypeScript (Mocha + Chai + ethers), **em português**. Contratos auxiliares de teste ficam em `test/*.sol`.
+- Testes em TypeScript (Mocha + Chai + ethers), **em português**. Os testes dos contratos ficam em `test/contratos/`, os da lógica da dApp em `test/dapp/` (um arquivo por módulo de `frontend/src/lib/` ou `shared/`) e os contratos auxiliares em `test/*.sol`. Cada teste cobre uma regra; casos parecidos ficam no mesmo teste, em vez de um teste por variação (D33).
 - `artifacts/`, `cache/` e `types/` são gerados pelo build e não vão para o git.
 - Ao terminar uma feature: marcar `"passes": true` em `feature_list.json` (só com os testes passando) e registrar a sessão em `docs/progresso.md`.
