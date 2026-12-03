@@ -27,8 +27,7 @@ Idioma do projeto: **português** (documentação, testes, mensagens de commit).
 
 ```
 contracts/        FactCheckHub.sol (Pessoa A), ClaimCase.sol (Pessoa B), Types.sol e interfaces/ (congelados)
-test/             Testes (Mocha + Chai + ethers): contratos/ (Hub e ClaimCase), dapp/ (frontend/src/lib e shared/),
-                  helpers/ e contratos auxiliares de teste (*.sol)
+test/             Testes TypeScript (Mocha + Chai + ethers) e contratos auxiliares de teste (*.sol)
 shared/           Código JS puro compartilhado entre testes e dApp (ex.: canonical-url.js)
 scripts/          Scripts rodados com `npx hardhat run` (deploy, credenciamento)
 frontend/         dApp
@@ -37,7 +36,7 @@ feature_list.json Lista verificável de features
 init.sh           Checagem completa (dependências, build, typecheck, testes)
 ```
 
-Rodar localmente: `npm run local:node`, `npm run local:deploy` e `npm run front` (detalhes em `docs/roteiro-de-validacao.md`).
+Pastas ainda não criadas (`shared/`, `scripts/`, `frontend/`) aparecem nas etapas indicadas em `docs/plano.md`.
 
 ## Trabalhando com o Hardhat
 

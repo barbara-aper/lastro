@@ -77,9 +77,9 @@ contract ClaimCase is IClaimCase {
     bool private _withdrawalInProgress;
 
     // =====================================================================
-    //  EVENTOS
-    //  Os eventos do ciclo de vida levam "bytes32 indexed contentHash" para filtrar o historico.
-    //  Withdrawn e uma excecao: indexa a conta que sacou, nao o hash do conteudo.
+    //  EVENTOS (ja declarados: so falta emitir nos lugares certos)
+    //  Todos levam "bytes32 indexed contentHash" para a interface consultar o historico
+    //  completo de uma alegacao filtrando logs pelo hash do conteudo.
     // =====================================================================
 
     /// @notice O autor publicou o veredito (abre a janela de contestacao).

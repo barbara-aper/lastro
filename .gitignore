@@ -162,4 +162,3 @@ cache/
 types/
 coverage.json
 ignition/deployments/chain-31337/
-.claude/launch.json

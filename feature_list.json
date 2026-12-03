@@ -1,6 +1,6 @@
 {
   "projeto": "Lastro",
-  "atualizado_em": "2026-12-02",
+  "atualizado_em": "2026-12-01",
   "como_usar": [
     "Cada feature e uma unidade verificavel do projeto. 'etapa' liga a feature a docs/plano.md.",
     "'passes' so vira true quando todos os itens de 'verificacao' estao cumpridos e ./init.sh passa.",
@@ -23,7 +23,7 @@
       "area": "infra",
       "responsavel": "A",
       "descricao": "Teste que garante FactCheckHub e ClaimCase abaixo de 24 KB (EIP-170)",
-      "verificacao": ["test/contratos/BytecodeSize.ts passa"],
+      "verificacao": ["test/BytecodeSize.ts passa"],
       "passes": true
     },
     {
@@ -32,7 +32,7 @@
       "area": "hub",
       "responsavel": "A",
       "descricao": "Modifiers do Hub: onlyOwner, onlyAccredited, caseExists",
-      "verificacao": ["reverts NotOwner (test/contratos/FactCheckHub.admin.ts), NotAccreditedAgency (FactCheckHub.claims.ts) e ClaimNotFound (FactCheckHub.finalize.ts) testados"],
+      "verificacao": ["reverts NotOwner, NotAccreditedAgency e ClaimNotFound testados em test/FactCheckHub.admin.ts"],
       "passes": true
     },
     {
@@ -69,7 +69,7 @@
       "area": "claimcase",
       "responsavel": "B",
       "descricao": "Ciclo do caso: publishVerdict, contest, joinPanel, castVote, com os 9 modifiers",
-      "verificacao": ["testes de acesso, estado, prazos e eventos em test/contratos/ClaimCase.ts"],
+      "verificacao": ["testes de acesso, estado, prazos e eventos em test/ClaimCase.ts"],
       "passes": true
     },
     {
@@ -124,7 +124,7 @@
       "responsavel": "A",
       "descricao": "Leituras paginadas: agenciesCount, listAgencies, casesCount, listCases",
       "verificacao": ["lista vazia, limit 0, offset alem do fim, pagina parcial, pagina exata e lista completa testados para agencias e casos"],
-      "passes": true
+      "passes": false
     },
     {
       "id": "F14",
@@ -133,7 +133,7 @@
       "responsavel": "A",
       "descricao": "shared/canonical-url.js: normalizacao de URL (D13, D21)",
       "verificacao": ["cada regra de D13 testada", "hash de uma URL de referencia conferido contra valor fixo"],
-      "passes": true
+      "passes": false
     },
     {
       "id": "F15",
@@ -142,7 +142,7 @@
       "responsavel": "A",
       "descricao": "submitClaim: factory que cria um ClaimCase por alegacao (D01, D02)",
       "verificacao": ["reverte InvalidContentHash, EmptySnapshotCid e ClaimAlreadyExists(endereco)", "caseOf, casesCount e listCases atualizados", "ClaimSubmitted com argumentos corretos", "caso criado tem hub, author, contentHash e config corretos", "F02 continua passando com o bytecode do ClaimCase embutido"],
-      "passes": true
+      "passes": false
     },
     {
       "id": "F16",
@@ -151,7 +151,7 @@
       "responsavel": "A",
       "descricao": "_changeReputation e _applyReputation com as regras do guia (secao 7, D14)",
       "verificacao": ["pontuacao e contadores de autor, contestante e revisores conferidos nos 4 desfechos", "ReputationUpdated com o novo valor", "revisor que nao votou nao conta reviewsDone"],
-      "passes": true
+      "passes": false
     },
     {
       "id": "F17",
@@ -160,7 +160,7 @@
       "responsavel": "A",
       "descricao": "finalizeCase: canFinalize -> finalize -> reputacao -> settleStake",
       "verificacao": ["CaseNotFinalizable antes do prazo", "segunda finalizacao falha", "CaseFinalized, ReputationUpdated e StakeSettled no mesmo fluxo"],
-      "passes": true
+      "passes": false
     },
     {
       "id": "F18",
@@ -169,7 +169,7 @@
       "responsavel": "A",
       "descricao": "Integracao Hub <-> ClaimCase real, ponta a ponta (D20)",
       "verificacao": ["mantido sem contestacao", "contestacao rejeitada com divisao e saque", "revertido", "inconclusivo por quorum e por empate", "agencia revogada no meio do caso", "reputacao diferente de 100 preservada no recredenciamento"],
-      "passes": true
+      "passes": false
     },
     {
       "id": "F19",
@@ -177,31 +177,26 @@
       "area": "claimcase",
       "responsavel": "dupla",
       "descricao": "Marco: ClaimCase congelado antes do deploy na Sepolia",
-      "verificacao": [
-        "dupla confirma que o ClaimCase nao muda mais",
-        "decisao tomada depois do roteiro de validacao executado (F39)"
-      ],
-      "passes": true
+      "verificacao": ["dupla confirma que o ClaimCase nao muda mais"],
+      "passes": false
     },
     {
       "id": "F20",
-      "etapa": "V",
+      "etapa": "6",
       "area": "deploy",
       "responsavel": "A",
       "descricao": "scripts/deploy.ts no molde boilerplate (D18): implanta o Hub e grava ABI e endereco para o front",
       "verificacao": ["deploy em no local (npx hardhat node) funciona", "ABI e endereco gravados no frontend"],
-      "observacao": "Verificado em no local em 01/dez: deploy, addresses.json e ABIs do Hub e do ClaimCase em frontend/src/contracts/.",
-      "passes": true
+      "passes": false
     },
     {
       "id": "F21",
-      "etapa": "V",
+      "etapa": "6",
       "area": "deploy",
       "responsavel": "A",
       "descricao": "Script de credenciamento das agencias da demo",
       "verificacao": ["credencia uma lista de enderecos e confere isAccredited"],
-      "observacao": "Sem AGENCIES credencia as contas #1 a #5 do no local; rodar de novo pula as ja credenciadas.",
-      "passes": true
+      "passes": false
     },
     {
       "id": "F22",
@@ -210,17 +205,16 @@
       "responsavel": "A",
       "descricao": "Hub implantado na Sepolia com a configuracao da demo (D17) e 3 agencias credenciadas",
       "verificacao": ["endereco registrado no README", "config() e isAccredited conferidos na Sepolia"],
-      "passes": true
+      "passes": false
     },
     {
       "id": "F23",
-      "etapa": "V",
+      "etapa": "7",
       "area": "dapp",
       "responsavel": "A",
       "descricao": "Conexao de carteira (MetaMask) e checagem de rede",
       "verificacao": ["conecta, mostra o endereco e avisa se a rede estiver errada"],
-      "observacao": "MetaMask validada na Sepolia: endereco e papel exibidos; rede 59144 mostra aviso de ausencia de Hub.",
-      "passes": true
+      "passes": false
     },
     {
       "id": "F24",
@@ -229,8 +223,7 @@
       "responsavel": "A",
       "descricao": "Consulta por URL com linha do tempo reconstruida a partir dos logs filtrados por contentHash",
       "verificacao": ["submissao, veredito, contestacao, votos e resultado aparecem em ordem para um caso de teste"],
-      "observacao": "Sequencia completa exibida na dApp em no local e coberta por teste; consulta publica usa o RPC da Sepolia a partir do bloco de deploy. Sem indexador externo: logs mais antigos que a retencao do RPC podem ficar indisponiveis (D32).",
-      "passes": true
+      "passes": false
     },
     {
       "id": "F25",
@@ -239,8 +232,7 @@
       "responsavel": "A",
       "descricao": "Feed ao vivo de novas checagens e vereditos (listeners ethers.js)",
       "verificacao": ["novo ClaimSubmitted/VerdictPublished aparece sem recarregar a pagina"],
-      "observacao": "Acompanha novos ClaimSubmitted e VerdictPublished de casos existentes ou recem-submetidos enquanto a pagina esta aberta; exibe ate 20 eventos recentes da sessao, sem historico apos recarregar.",
-      "passes": true
+      "passes": false
     },
     {
       "id": "F26",
@@ -249,8 +241,7 @@
       "responsavel": "A",
       "descricao": "Ranking de reputacao atualizado ao vivo",
       "verificacao": ["ReputationUpdated reordena o ranking sem recarregar"],
-      "observacao": "Escuta ReputationUpdated, rele as agencias e reordena por reputacao decrescente sem recarregar. Teste de integracao cobre caso revertido: contestante 108, revisora 103 e autora 80.",
-      "passes": true
+      "passes": false
     },
     {
       "id": "F27",
@@ -259,8 +250,7 @@
       "responsavel": "A",
       "descricao": "Alertas: veredito da agencia conectada foi contestado; convocacao do painel",
       "verificacao": ["VerdictContested gera alerta para o autor conectado", "VerdictContested gera convite para agencias elegiveis"],
-      "observacao": "O autor recebe o alerta; agencias credenciadas, nao envolvidas e ainda elegiveis recebem convite com atalho para o caso.",
-      "passes": true
+      "passes": false
     },
     {
       "id": "F28",
@@ -269,28 +259,25 @@
       "responsavel": "A",
       "descricao": "Contagem regressiva dos prazos de contestacao e de revisao",
       "verificacao": ["contador inicia na publicacao/contestacao e zera no prazo"],
-      "observacao": "No browser local, os contadores de contestacao e revisao atualizaram a cada segundo e chegaram a 00:00 ao avancar o relogio da cadeia. ./init.sh passou com 118 testes.",
-      "passes": true
+      "passes": false
     },
     {
       "id": "F29",
-      "etapa": "V",
+      "etapa": "7",
       "area": "dapp",
       "responsavel": "A",
       "descricao": "Acoes do caso: submeter e publicar (fluxo guiado do autor, D12), contestar, entrar no painel, votar, finalizar e sacar",
       "verificacao": ["fluxo completo executado pela interface em no local", "casos em Open destacados como aguardando veredito"],
-      "observacao": "Executado pela bancada em 01/dez: submeter, publicar, contestar, painel, votar, finalizar e sacar (caso revertido), mais caso mantido apos avancar o tempo.",
-      "passes": true
+      "passes": false
     },
     {
       "id": "F30",
-      "etapa": "V",
+      "etapa": "7",
       "area": "dapp",
       "responsavel": "A",
       "descricao": "Painel do dono: credenciar, descredenciar e alterar configuracao",
       "verificacao": ["visivel so para o dono", "acoes refletidas nos eventos"],
-      "observacao": "Painel so aparece para a conta #0; credenciar, descredenciar e setConfig refletidos nas leituras; erros InvalidConfig e NotCurrentlyAccredited decodificados. Os eventos dessas acoes sao verificados em test/FactCheckHub.admin.ts.",
-      "passes": true
+      "passes": false
     },
     {
       "id": "F31",
@@ -299,8 +286,7 @@
       "responsavel": "A",
       "descricao": "Exportar o veredito no formato ClaimReview (schema.org, JSON-LD)",
       "verificacao": ["JSON-LD gerado para um caso finalizado com veredito, autor, URL e data"],
-      "observacao": "Na consulta por URL (F24), caso finalizado ganha o painel ClaimReview com o JSON-LD e o download (.jsonld). frontend/src/lib/claim-review.js monta o documento so com os eventos da linha do tempo e a URL canonica; test/dapp/claim-review.ts. Validado no browser local. ./init.sh passou com 123 testes.",
-      "passes": true
+      "passes": false
     },
     {
       "id": "F32",
@@ -309,7 +295,6 @@
       "responsavel": "A",
       "descricao": "README com arquitetura, decisoes, limitacoes, enderecos na Sepolia, link da dApp e como rodar",
       "verificacao": ["clone limpo + ./init.sh passa seguindo o README"],
-      "observacao": "03/dez: README reescrito para visitantes (funcionalidades, rede publica, como rodar local e na Sepolia, testes, deploy, estrutura); decisoes e detalhes internos ficam em docs/, por pedido da Pessoa A. Clone limpo + instalacao do README + ./init.sh passou (50 testes e build). Falta o link da dApp publicada, que entra com F33.",
       "passes": false
     },
     {
@@ -319,7 +304,6 @@
       "responsavel": "A",
       "descricao": "dApp acessivel via http (D23)",
       "verificacao": ["URL publica abre a dApp conectada ao Hub na Sepolia"],
-      "observacao": "03/dez: workflow .github/workflows/pages.yml (build do frontend/ e deploy no Pages a cada push na main). Build reproduzida em clone limpo e servida em subcaminho (/lastro/): consulta por URL na Sepolia e feed funcionaram, sem erros no console. Falta ativar o Pages (Source = GitHub Actions), fazer o merge na main e abrir a URL publica.",
       "passes": false
     },
     {
@@ -348,87 +332,6 @@
       "descricao": "Apresentacao de 4 a 5 min (Entrega 3) agendada e realizada",
       "verificacao": ["horario agendado na planilha da disciplina"],
       "passes": false
-    },
-    {
-      "id": "F37",
-      "etapa": "V",
-      "area": "dapp",
-      "responsavel": "A",
-      "descricao": "Bancada: lista de casos com getSummary (estado, prazos, veredito) e botao de avancar tempo so no no local (chainId 31337)",
-      "verificacao": [
-        "casos criados aparecem com estado e prazos corretos",
-        "avancar tempo libera a finalizacao em no local",
-        "botao de tempo nao aparece fora do no local"
-      ],
-      "observacao": "Estados, prazos e avanco verificados no no local; botao de avancar tempo ausente na Sepolia.",
-      "passes": true
-    },
-    {
-      "id": "F38",
-      "etapa": "V",
-      "area": "docs",
-      "responsavel": "A",
-      "descricao": "docs/roteiro-de-validacao.md: cenarios manuais com resultado esperado e roteiro de leitura cruzada dos contratos com perguntas da defesa",
-      "verificacao": [
-        "cobre os quatro desfechos, duplicidade, revogacao no meio do caso e saque",
-        "cada cenario tem passos e resultado esperado (estado, reputacao, saldo)",
-        "leitura cruzada cobre FactCheckHub e ClaimCase"
-      ],
-      "passes": true
-    },
-    {
-      "id": "F39",
-      "etapa": "V",
-      "area": "validacao",
-      "responsavel": "dupla",
-      "descricao": "Roteiro de validacao executado pelas duas pessoas na bancada, em no local",
-      "verificacao": [
-        "cada cenario marcado como ok ou com problema registrado em docs/progresso.md",
-        "problemas encontrados corrigidos com teste automatizado ou registrados como limitacao"
-      ],
-      "passes": true
-    },
-    {
-      "id": "F40",
-      "etapa": "7",
-      "area": "dapp",
-      "responsavel": "A",
-      "descricao": "Enderecos completos das agencias visiveis e copiaveis (tabela de agencias e painel do dono), sem precisar consultar o terminal do no",
-      "verificacao": [
-        "tabela de agencias mostra o endereco completo de cada agencia",
-        "botao de copiar coloca o endereco completo na area de transferencia",
-        "painel do dono permite reaproveitar o endereco de uma agencia ja registrada para descredenciar"
-      ],
-      "observacao": "Origem: validacao individual da Pessoa B (C12 do roteiro, 02/dez). Implementada: tabela de agencias com endereco completo e botao Copiar (rolagem horizontal so na tabela); painel do dono com seletor das agencias registradas que preenche o endereco. Validado no browser local (copia do endereco completo e preenchimento pelo seletor). ./init.sh passou com 127 testes.",
-      "passes": true
-    },
-    {
-      "id": "F41",
-      "etapa": "7",
-      "area": "dapp",
-      "responsavel": "A",
-      "descricao": "Mensagens de erro compreensiveis: validacao de endereco antes de enviar e erros customizados traduzidos para portugues com causa e acao esperada",
-      "verificacao": [
-        "endereco invalido no painel do dono e barrado antes da transacao (isAddress), sem erro de ENS",
-        "cada erro customizado do Hub e do ClaimCase tem frase em portugues (ex.: NotOwner -> so o dono pode credenciar agencias)",
-        "recusa na carteira e falha de rede aparecem com mensagens proprias, distintas de rejeicao do contrato"
-      ],
-      "observacao": "Origem: C12 do roteiro (02/dez). describeError em frontend/src/lib/chain.js ja decodifica o nome do erro; falta a traducao e a validacao previa. Implementada: frontend/src/lib/errors.js traduz os 26 erros customizados (causa + acao, com o nome do erro entre parenteses), recusa na carteira, falha de rede e saldo insuficiente; describeError em chain.js usa essa traducao. Painel do dono valida com isAddress e desabilita os botoes. test/dapp/errors.ts. Validado no browser local (agencia.eth barrado; AlreadyAccredited traduzido). ./init.sh passou com 127 testes.",
-      "passes": true
-    },
-    {
-      "id": "F42",
-      "etapa": "7",
-      "area": "dapp",
-      "responsavel": "A",
-      "descricao": "Acoes com prazo encerrado aparecem desabilitadas com a explicacao 'prazo encerrado' (D31): Contestar, Entrar no painel e Votar",
-      "verificacao": [
-        "apos o fim da janela de contestacao, Contestar fica desabilitado com a explicacao",
-        "apos o prazo de revisao, Entrar no painel e Votar ficam desabilitados com a explicacao",
-        "dentro do prazo as tres acoes continuam habilitadas"
-      ],
-      "observacao": "Origem: C12 do roteiro (02/dez). O formulario de contestacao tambem continua visivel em Published depois da janela, caminho plausivel para o ContestationWindowClosed relatado. O contrato continua sendo a autoridade sobre o prazo. Implementada: frontend/src/lib/deadlines.js (mesmo limite do contrato, agora >= prazo) e CaseDetail.jsx; test/dapp/deadlines.ts. No browser local, Contestar e Entrar no painel ficaram desabilitados com a explicacao ao fim do prazo e habilitados dentro dele. ./init.sh passou com 120 testes.",
-      "passes": true
     }
   ]
 }
