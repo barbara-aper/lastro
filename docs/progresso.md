@@ -4,6 +4,20 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 03/dez/2026 — Etapa 7, acabamento visual da interface (F46; D34)
+
+**Feito** (só frontend, branch `ui_ux`; tokens, selos de estado, etapas do caso e "Dados técnicos" já tinham entrado com F45)
+- Lista de casos: selo "Aguarda você" e filtro com contador nos casos em que a conta conectada tem o que fazer (publicar, votar ou sacar), pelas mesmas regras de `permissions.js`; "Pronto para finalizar" quando o prazo ou o quórum foi atingido.
+- Carregamento com esqueletos (lista e página do caso) e estados vazios explicados (lista, filtro, agências).
+- Administração: prazos digitados em minutos (aceita decimais) e enviados em segundos, com a duração legível ao lado.
+- Agências: barra de reputação proporcional, numeração e agências descredenciadas esmaecidas.
+- Consulta por URL: resumo no topo com o veredito atual ou final e a situação do caso, antes do histórico.
+- Título e ícone da aba, `meta description`, link "Pular para o conteúdo", animações desligadas com `prefers-reduced-motion`; contraste dos pares de cor conferido (todos acima de 4,5:1, nível AA).
+
+**Verificação:** `./init.sh` verde (52 testes e build da dApp). No browser local: selo e filtro "Aguarda você" para a autora de um caso aberto, resumo "Aguardando veredito" na consulta, barras de reputação, configuração salva com 5 e 10 min gravada como 300 e 600 s no Hub, 375 px sem rolagem horizontal, sem erros no console.
+
+**Próximo passo:** a dupla revisa a branch `ui_ux` e decide o merge na `main`.
+
 ## 03/dez/2026 — Etapa 7, interface voltada ao usuário (F43, F44, F45; D34)
 
 **Feito** (só frontend, branch `ui_ux`)

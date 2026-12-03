@@ -26,8 +26,8 @@ export function OwnerPanel({ app }) {
   // Formulario comeca com a configuracao vigente.
   useEffect(() => {
     setForm({
-      contestationWindow: String(config.contestationWindow),
-      reviewWindow: String(config.reviewWindow),
+      contestationWindow: String(Number(config.contestationWindow) / 60),
+      reviewWindow: String(Number(config.reviewWindow) / 60),
       minStake: formatEther(config.minStake),
       panelSize: String(config.panelSize),
       minVotes: String(config.minVotes),
@@ -102,8 +102,15 @@ export function OwnerPanel({ app }) {
 /// Configuracao dos casos novos, com as mesmas regras de _validateConfig do Hub.
 function ConfigForm({ form, setForm, onSave }) {
   const int = (v) => (/^\d+$/.test(v.trim()) ? BigInt(v.trim()) : null);
-  const contestation = int(form.contestationWindow);
-  const review = int(form.reviewWindow);
+  // Prazos digitados em minutos (aceita decimais) e enviados em segundos, como o contrato guarda.
+  const minutes = (v) => {
+    const text = v.trim().replace(",", ".");
+    if (!/^\d+(\.\d+)?$/.test(text)) return null;
+    const seconds = Math.round(Number(text) * 60);
+    return seconds > 0 ? BigInt(seconds) : null;
+  };
+  const contestation = minutes(form.contestationWindow);
+  const review = minutes(form.reviewWindow);
   const panel = int(form.panelSize);
   const votes = int(form.minVotes);
   let stake = null;
@@ -114,7 +121,7 @@ function ConfigForm({ form, setForm, onSave }) {
   }
 
   const errors = [];
-  if (!contestation || !review) errors.push("Os prazos precisam ser números inteiros de segundos maiores que zero.");
+  if (!contestation || !review) errors.push("Os prazos precisam ser números de minutos maiores que zero (ex.: 5 ou 0.5).");
   if (stake === null) errors.push("Informe a caução mínima em ETH, por exemplo 0.001.");
   if (!panel || panel > 255n) errors.push("O painel precisa ter entre 1 e 255 agências.");
   if (!votes || (panel && votes > panel)) errors.push("O quórum precisa estar entre 1 e o tamanho do painel.");
@@ -139,8 +146,8 @@ function ConfigForm({ form, setForm, onSave }) {
       <p className="muted">Vale só para casos submetidos depois da alteração; os casos existentes mantêm a configuração com que foram criados.</p>
       <form onSubmit={save}>
         <div className="form-grid">
-          {field("contestationWindow", "Janela de contestação (segundos)", contestation ? humanDuration(contestation) : "")}
-          {field("reviewWindow", "Prazo de revisão (segundos)", review ? humanDuration(review) : "")}
+          {field("contestationWindow", "Janela de contestação (minutos)", contestation ? `= ${humanDuration(contestation)}` : "")}
+          {field("reviewWindow", "Prazo de revisão (minutos)", review ? `= ${humanDuration(review)}` : "")}
           {field("minStake", "Caução mínima (ETH)")}
           {field("panelSize", "Agências no painel")}
           {field("minVotes", "Quórum (votos mínimos)")}
@@ -158,9 +165,11 @@ function ConfigForm({ form, setForm, onSave }) {
   );
 }
 
+/// Duracao legivel: "5 min", "1 h 30 min", "45 s".
 function humanDuration(seconds) {
   const s = Number(seconds);
-  if (s < 60) return `${s} s`;
-  if (s < 3600) return `${Math.round((s / 60) * 10) / 10} min`;
-  return `${Math.round((s / 3600) * 10) / 10} h`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rest = s % 60;
+  return [h && `${h} h`, m && `${m} min`, rest && `${rest} s`].filter(Boolean).join(" ") || "0 s";
 }

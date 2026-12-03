@@ -471,6 +471,21 @@
       ],
       "observacao": "Implementada em App.jsx, LiveFeed.jsx, CaseList.jsx, WalletBar.jsx, ui.jsx e styles.css. 03/dez, branch ui_ux. ./init.sh passou (52 testes e build). Validado no browser local com as contas #0 a #7, em um caso completo (submeter, publicar, contestar, painel de 3, voto, avanco de tempo, finalizar inconclusivo, saque), e em 375 px sem rolagem horizontal; sem erros no console.",
       "passes": true
+    },
+    {
+      "id": "F46",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Acabamento visual (D34): casos que aguardam a conta destacados, esqueletos de carregamento, estados vazios, prazos em minutos, barra de reputacao, resumo do veredito na consulta e acessibilidade basica",
+      "verificacao": [
+        "casos em que a conta pode publicar, votar ou sacar aparecem com o selo 'Aguarda voce' e no filtro de mesmo nome",
+        "prazos da configuracao digitados em minutos sao gravados em segundos no Hub",
+        "consulta por URL mostra o veredito atual ou final antes do historico",
+        "pares de cor do texto com contraste de pelo menos 4,5:1; link para pular ao conteudo; sem rolagem horizontal em 375 px"
+      ],
+      "observacao": "03/dez, branch ui_ux. ./init.sh passou (52 testes e build). Validado no browser local (selo e filtro para a autora, resumo da consulta, barras de reputacao, config 5/10 min gravada como 300/600 s, 375 px); sem erros no console.",
+      "passes": true
     }
   ]
 }

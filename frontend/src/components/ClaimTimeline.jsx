@@ -109,6 +109,7 @@ export function ClaimTimeline({ hubAddress, provider, networkLabel, deploymentBl
             <p className="notice">Este conteúdo ainda não foi checado por nenhuma agência.</p>
           ) : (
             <>
+              <VerdictSummary events={result.events} />
               <h3>Histórico do caso</h3>
               {result.events.length === 0 ? (
                 <p className="notice warning">O caso existe, mas o histórico dele não foi encontrado na rede.</p>
@@ -154,6 +155,37 @@ export function ClaimTimeline({ hubAddress, provider, networkLabel, deploymentBl
         </div>
       )}
     </section>
+  );
+}
+
+/// Resposta direta para quem consultou: o veredito atual do conteudo, tirado dos eventos.
+function VerdictSummary({ events }) {
+  const last = (name) => events.filter((e) => e.name === name).at(-1);
+  const published = last("VerdictPublished");
+  const contested = last("VerdictContested");
+  const finalized = last("CaseFinalized");
+
+  let status;
+  let verdict = 0;
+  if (finalized) {
+    verdict = Number(finalized.args.finalVerdict);
+    status = `Caso encerrado · resultado: ${OUTCOMES[Number(finalized.args.outcome)]}`;
+  } else if (contested) {
+    verdict = Number(published?.args.verdict ?? 0);
+    status = "Veredito contestado, em revisão por outras agências";
+  } else if (published) {
+    verdict = Number(published.args.verdict);
+    status = "Veredito publicado; ainda pode ser contestado até o fim da janela";
+  } else {
+    status = "Em checagem: a agência ainda não publicou o veredito";
+  }
+
+  return (
+    <div className={`verdict-summary ${finalized ? "final" : ""}`}>
+      <span className="muted small">{finalized ? "Veredito final" : "Veredito atual"}</span>
+      <strong>{verdict ? VERDICTS[verdict] : "Aguardando veredito"}</strong>
+      <span className="small">{status}</span>
+    </div>
   );
 }
 

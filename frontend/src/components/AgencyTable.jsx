@@ -49,6 +49,8 @@ export function AgencyTable({ app }) {
     };
   }, [hub.target, hub.runner]);
 
+  const maxReputation = Math.max(100, ...agencies.map((a) => Number(a.reputation)));
+
   return (
     <section className="card">
       <h2>Agências</h2>
@@ -78,6 +80,13 @@ export function AgencyTable({ app }) {
             </tr>
           </thead>
           <tbody>
+            {agencies.length === 0 && (
+              <tr>
+                <td colSpan={10} className="empty">
+                  Nenhuma agência credenciada ainda.
+                </td>
+              </tr>
+            )}
             {agencies.map((a, i) => (
               <tr key={a.address} className={a.accredited ? "" : "inactive"}>
                 <td className="muted">{i + 1}</td>
@@ -88,7 +97,7 @@ export function AgencyTable({ app }) {
                   <span className={`badge ${a.accredited ? "ok" : "muted-badge"}`}>{a.accredited ? "Credenciada" : "Descredenciada"}</span>
                 </td>
                 <td className="num">
-                  <strong>{String(a.reputation)}</strong>
+                  <ReputationBar value={Number(a.reputation)} max={maxReputation} />
                 </td>
                 <td className="num">{String(a.verdictsPublished)}</td>
                 <td className="num">{String(a.verdictsUpheld)}</td>
@@ -102,6 +111,19 @@ export function AgencyTable({ app }) {
         </table>
       </div>
     </section>
+  );
+}
+
+/// Reputacao com uma barra proporcional a maior reputacao da lista (100 no minimo).
+function ReputationBar({ value, max }) {
+  const width = Math.max(0, Math.min(100, (value / max) * 100));
+  return (
+    <span className="rep">
+      <span className="rep-bar" aria-hidden="true">
+        <span style={{ width: `${width}%` }} className={value < 100 ? "low" : ""} />
+      </span>
+      <strong>{value}</strong>
+    </span>
   );
 }
 

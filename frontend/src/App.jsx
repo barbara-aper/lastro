@@ -188,6 +188,9 @@ export function App() {
 
   return (
     <>
+      <a className="skip-link" href="#conteudo" onClick={(e) => { e.preventDefault(); document.getElementById("conteudo")?.focus(); }}>
+        Pular para o conteúdo
+      </a>
       <header className="topbar">
         <div className="topbar-inner">
           <a className="brand" href="#casos" onClick={() => go("casos")}>
@@ -216,7 +219,7 @@ export function App() {
       {app && wallet.chainId === LOCAL_CHAIN_ID && <TimeTravel chainTime={app.chainTime} onDone={() => setVersion((v) => v + 1)} />}
 
       <div className="layout">
-        <main>
+        <main id="conteudo" tabIndex={-1}>
           <AlertsBanner feed={feed} onOpenCase={openCase} />
           {wallet && !hubAddress && (
             <p className="notice warning">

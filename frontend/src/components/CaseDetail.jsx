@@ -39,8 +39,12 @@ export function CaseDetail({ app, address, onClose }) {
 
   if (!data) {
     return (
-      <section className="card case-detail">
-        <p className="muted">Carregando o caso…</p>
+      <section className="card case-detail" aria-busy="true" aria-label="Carregando o caso">
+        <div className="skeleton line w40" />
+        <div className="skeleton line w100" />
+        <div className="skeleton block" />
+        <div className="skeleton line w60" />
+        <div className="skeleton line w80" />
       </section>
     );
   }
