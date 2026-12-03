@@ -1,20 +1,26 @@
-// Pagina de um caso: dados do getSummary, painel com votos e as acoes do estado atual.
-// As acoes aparecem pelo estado, nao pelo papel da conta: se a conta nao puder agir, o
-// contrato reverte e a mensagem mostra o erro (util para validar as regras de acesso).
-// Acoes com prazo encerrado ficam desabilitadas com a explicacao (D31).
+// Pagina de um caso: o que ele espera agora, o que a conta conectada pode fazer, o resumo e os
+// dados tecnicos recolhidos. As acoes seguem o papel da conta (D34, lib/permissions.js): o que
+// a conta nao pode fazer aparece desabilitado com o motivo, em vez de reverter na carteira.
+// Acoes com prazo encerrado tambem ficam desabilitadas com a explicacao (D31).
 import { useEffect, useState } from "react";
 import { formatEther, parseEther } from "ethers";
-import { OUTCOMES, STATES, State, VERDICTS, caseContract, formatTime } from "../lib/chain.js";
-import { CONTEST_CLOSED, REVIEW_CLOSED, closedDeadlines } from "../lib/deadlines.js";
+import { OUTCOMES, State, VERDICTS, caseContract, formatTime } from "../lib/chain.js";
+import { closedDeadlines } from "../lib/deadlines.js";
+import { caseActions, nextStep } from "../lib/permissions.js";
+import { Address, ConfirmButton, StateBadge } from "./ui.jsx";
+
+const ZERO = "0x0000000000000000000000000000000000000000";
+const STEPS = ["Aberto", "Publicado", "Contestado", "Em revisão", "Finalizado"];
 
 export function CaseDetail({ app, address, onClose }) {
-  const { hub, wallet, version, send, labelOf, chainTime } = app;
+  const { hub, wallet, version, send, labelOf, chainTime, accredited } = app;
   const claim = caseContract(address, wallet.signer);
   const [data, setData] = useState(null);
   const now = useTickingTime(chainTime);
 
   useEffect(() => {
     let active = true;
+    setData(null);
     (async () => {
       const [summary, config, panel, canFinalize, credits] = await Promise.all([
         claim.getSummary(),
@@ -31,94 +37,199 @@ export function CaseDetail({ app, address, onClose }) {
     };
   }, [address, wallet.account, version]);
 
-  if (!data) return null;
+  if (!data) {
+    return (
+      <section className="card case-detail">
+        <p className="muted">Carregando o caso…</p>
+      </section>
+    );
+  }
+
   const { summary: s, config, panel, votes, canFinalize, credits } = data;
   const state = Number(s.state);
   const closed = closedDeadlines({ state, contestationEndsAt: s.contestationEndsAt, reviewDeadline: s.reviewDeadline, now });
+  const actions = caseActions({
+    state,
+    account: wallet.account,
+    author: s.author,
+    contestant: s.contestant,
+    panel,
+    votes,
+    panelSize: config.panelSize,
+    accredited,
+    closed,
+    canFinalize,
+    credits,
+  });
+  const hasContestant = s.contestant !== ZERO;
+  const finalVerdict = Number(s.finalVerdict);
+  const anyAction = Object.values(actions).some((a) => a.show);
 
   return (
-    <section className="card case">
+    <section className="card case-detail" aria-label="Detalhes do caso">
       <div className="row between">
-        <h2>
-          Caso <code>{address}</code>
-        </h2>
-        <button onClick={onClose}>Fechar</button>
+        <div className="case-title">
+          <StateBadge state={state} />
+          <h2>Caso {labelOf(address)}</h2>
+        </div>
+        <button className="ghost" onClick={onClose} aria-label="Fechar caso">
+          Fechar
+        </button>
       </div>
 
+      <ol className="stepper" aria-label="Etapas do caso">
+        {STEPS.map((label, i) => (
+          <li key={label} className={i < state ? "done" : i === state ? "current" : ""} aria-current={i === state ? "step" : undefined}>
+            {label}
+          </li>
+        ))}
+      </ol>
+
+      <p className="next-step">{nextStep({ state, panel, panelSize: config.panelSize, votesCast: s.votesCast, minVotes: config.minVotes, canFinalize })}</p>
+
+      {anyAction && (
+        <div className="actions">
+          <h3>O que você pode fazer</h3>
+          {actions.publish.show && (
+            <ActionBlock title="Publicar o veredito" action={actions.publish}>
+              <PublishForm disabled={!actions.publish.enabled} onSend={(v, cid) => send("Publicar veredito", () => claim.publishVerdict(v, cid))} />
+            </ActionBlock>
+          )}
+          {actions.contest.show && (
+            <ActionBlock title="Contestar o veredito" action={actions.contest}>
+              <ContestForm
+                minStake={config.minStake}
+                disabled={!actions.contest.enabled}
+                onSend={(cid, value) => send("Contestar", () => claim.contest(cid, { value }))}
+              />
+            </ActionBlock>
+          )}
+          {actions.joinPanel.show && (
+            <ActionBlock title="Revisar o caso" action={actions.joinPanel}>
+              <p className="hint">Entre no painel de revisão para votar no veredito correto quando o painel estiver completo.</p>
+              <button className="primary" disabled={!actions.joinPanel.enabled} onClick={() => send("Entrar no painel", () => claim.joinPanel())}>
+                Entrar no painel
+              </button>
+            </ActionBlock>
+          )}
+          {actions.vote.show && (
+            <ActionBlock title="Votar" action={actions.vote}>
+              <VoteForm disabled={!actions.vote.enabled} onSend={(v) => send("Votar", () => claim.castVote(v))} />
+            </ActionBlock>
+          )}
+          {actions.finalize.show && (
+            <ActionBlock title="Finalizar o caso" action={actions.finalize}>
+              <p className="hint">Apura o resultado e atualiza a reputação das agências. Qualquer conta pode fazer isso.</p>
+              <button className="primary" onClick={() => send("Finalizar caso", () => hub.finalizeCase(s.contentHash))}>
+                Finalizar caso
+              </button>
+            </ActionBlock>
+          )}
+          {actions.withdraw.show && (
+            <ActionBlock title="Sacar seu saldo" action={actions.withdraw}>
+              <button className="primary" onClick={() => send("Sacar", () => claim.withdraw())}>
+                Sacar {formatEther(credits)} ETH
+              </button>
+            </ActionBlock>
+          )}
+        </div>
+      )}
+
+      <h3>Resumo</h3>
       <dl>
-        <dt>Estado</dt>
-        <dd>{STATES[state]}</dd>
-        <dt>contentHash</dt>
+        <dt>Agência autora</dt>
         <dd>
-          <code>{s.contentHash}</code>
+          <Address address={s.author} label={labelOf(s.author)} />
         </dd>
-        <dt>Autor</dt>
-        <dd>{labelOf(s.author)}</dd>
-        <dt>Snapshot</dt>
-        <dd>{s.snapshotCid}</dd>
-        <dt>Veredito original</dt>
-        <dd>
-          {VERDICTS[Number(s.originalVerdict)]} {s.reportCid && <span className="muted">(relatório {s.reportCid})</span>}
-        </dd>
-        <dt>Fim da contestação</dt>
-        <dd>
-          <Deadline at={s.contestationEndsAt} now={now} active={state === State.Published} />
-        </dd>
-        <dt>Contestante</dt>
-        <dd>
-          {s.contestant === "0x0000000000000000000000000000000000000000" ? "—" : labelOf(s.contestant)}{" "}
-          {s.stake > 0n && `· caução ${formatEther(s.stake)} ETH`} {s.contestationCid && <span className="muted">({s.contestationCid})</span>}
-        </dd>
-        <dt>Prazo da revisão</dt>
-        <dd>
-          <Deadline at={s.reviewDeadline} now={now} active={state === State.Contested || state === State.InReview} />
-        </dd>
-        <dt>Painel</dt>
-        <dd>
-          {panel.length}/{String(config.panelSize)} membros · {String(s.votesCast)} votos (quórum {String(config.minVotes)})
-          <ul>
-            {panel.map((r, i) => (
-              <li key={r}>
-                {labelOf(r)}: {Number(votes[i]) ? VERDICTS[Number(votes[i])] : "não votou"}
-              </li>
-            ))}
-          </ul>
-        </dd>
-        <dt>Resultado</dt>
-        <dd>
-          {OUTCOMES[Number(s.outcome)]} {Number(s.finalVerdict) > 0 && `· veredito final ${VERDICTS[Number(s.finalVerdict)]}`}
-        </dd>
+        <dt>Veredito publicado</dt>
+        <dd>{Number(s.originalVerdict) ? VERDICTS[Number(s.originalVerdict)] : "ainda não publicado"}</dd>
+        {state === State.Published && (
+          <>
+            <dt>Contestação até</dt>
+            <dd>
+              <Deadline at={s.contestationEndsAt} now={now} />
+            </dd>
+          </>
+        )}
+        {hasContestant && (
+          <>
+            <dt>Contestada por</dt>
+            <dd>
+              <Address address={s.contestant} label={labelOf(s.contestant)} /> · caução de {formatEther(s.stake)} ETH
+            </dd>
+          </>
+        )}
+        {(state === State.Contested || state === State.InReview) && (
+          <>
+            <dt>Revisão até</dt>
+            <dd>
+              <Deadline at={s.reviewDeadline} now={now} />
+            </dd>
+          </>
+        )}
+        {hasContestant && (
+          <>
+            <dt>Painel de revisão</dt>
+            <dd>
+              {panel.length} de {String(config.panelSize)} agências · {String(s.votesCast)} voto(s), quórum de {String(config.minVotes)}
+              {panel.length > 0 && (
+                <ul>
+                  {panel.map((r, i) => (
+                    <li key={r}>
+                      {labelOf(r)}: {Number(votes[i]) ? VERDICTS[Number(votes[i])] : "ainda não votou"}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </dd>
+          </>
+        )}
+        {state === State.Finalized && (
+          <>
+            <dt>Resultado</dt>
+            <dd>
+              <strong>{OUTCOMES[Number(s.outcome)]}</strong>
+              {finalVerdict > 0 && ` · veredito final: ${VERDICTS[finalVerdict]}`}
+            </dd>
+          </>
+        )}
       </dl>
 
-      <h3>Ações</h3>
-      {state === State.Open && <PublishForm onSend={(v, cid) => send("Publicar veredito", () => claim.publishVerdict(v, cid))} />}
-      {state === State.Published && (
-        <ContestForm
-          minStake={config.minStake}
-          closed={closed.contest}
-          onSend={(cid, value) => send("Contestar", () => claim.contest(cid, { value }))}
-        />
-      )}
-      {state === State.Contested && (
-        <button disabled={closed.review} onClick={() => send("Entrar no painel", () => claim.joinPanel())}>
-          Entrar no painel
-        </button>
-      )}
-      {state === State.InReview && <VoteForm closed={closed.review} onSend={(v) => send("Votar", () => claim.castVote(v))} />}
-      {closed.contest && <p className="muted">{CONTEST_CLOSED}</p>}
-      {closed.review && <p className="muted">{REVIEW_CLOSED}</p>}
-      {canFinalize && (
-        <button className="primary" onClick={() => send("Finalizar caso", () => hub.finalizeCase(s.contentHash))}>
-          Finalizar caso (qualquer conta)
-        </button>
-      )}
-      {credits > 0n && (
-        <button className="primary" onClick={() => send("Sacar", () => claim.withdraw())}>
-          Sacar {formatEther(credits)} ETH
-        </button>
-      )}
-      {state === State.Finalized && credits === 0n && <p className="muted">Caso finalizado; esta conta não tem saldo a sacar.</p>}
+      <details className="technical">
+        <summary>Dados técnicos</summary>
+        <dl>
+          <dt>Contrato do caso</dt>
+          <dd>
+            <Address address={address} full />
+          </dd>
+          <dt>Hash do conteúdo</dt>
+          <dd>
+            <code>{s.contentHash}</code>
+          </dd>
+          <dt>Snapshot (IPFS)</dt>
+          <dd>{s.snapshotCid || "—"}</dd>
+          <dt>Relatório (IPFS)</dt>
+          <dd>{s.reportCid || "—"}</dd>
+          <dt>Justificativa (IPFS)</dt>
+          <dd>{s.contestationCid || "—"}</dd>
+          <dt>Fim da contestação</dt>
+          <dd>{formatTime(s.contestationEndsAt)}</dd>
+          <dt>Prazo da revisão</dt>
+          <dd>{formatTime(s.reviewDeadline)}</dd>
+        </dl>
+      </details>
     </section>
+  );
+}
+
+/// Bloco de uma acao: titulo, motivo quando indisponivel e o formulario.
+function ActionBlock({ title, action, children }) {
+  return (
+    <div className={`action ${action.enabled ? "" : "unavailable"}`}>
+      <h4>{title}</h4>
+      {action.reason && <p className="reason">{action.reason}</p>}
+      {children}
+    </div>
   );
 }
 
@@ -134,8 +245,8 @@ function useTickingTime(chainTime) {
   return now;
 }
 
-/// Prazo; no prazo que esta correndo, mostra quanto falta pelo relogio da cadeia.
-function Deadline({ at, now, active }) {
+/// Prazo com quanto falta pelo relogio da cadeia.
+function Deadline({ at, now }) {
   const deadline = Number(at);
   if (deadline === 0) return "—";
   const left = Math.max(0, deadline - now);
@@ -144,59 +255,92 @@ function Deadline({ at, now, active }) {
   return (
     <>
       {formatTime(at)}{" "}
-      {active && (
-        <span className="muted countdown" role="timer">
-          ({left > 0 ? `faltam ${minutes}:${seconds}` : "00:00 · prazo encerrado, pode finalizar"})
-        </span>
-      )}
+      <span className={`countdown ${left > 0 ? "" : "ended"}`} role="timer">
+        {left > 0 ? `faltam ${minutes}:${seconds}` : "prazo encerrado"}
+      </span>
     </>
   );
 }
 
-function VerdictSelect({ value, onChange, disabled }) {
+function VerdictSelect({ value, onChange, disabled, label }) {
   return (
-    <select value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
-      {VERDICTS.map((label, i) => i > 0 && <option key={i} value={i}>{label}</option>)}
-    </select>
+    <label>
+      {label}
+      <select value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
+        {VERDICTS.map((text, i) => i > 0 && <option key={i} value={i}>{text}</option>)}
+      </select>
+    </label>
   );
 }
 
-function PublishForm({ onSend }) {
+function PublishForm({ disabled, onSend }) {
   const [verdict, setVerdict] = useState(1);
   const [cid, setCid] = useState("");
+  const ready = cid.trim() !== "";
   return (
-    <div className="row">
-      <VerdictSelect value={verdict} onChange={setVerdict} />
-      <input placeholder="CID do relatório" value={cid} onChange={(e) => setCid(e.target.value)} />
-      <button onClick={() => onSend(verdict, cid)}>Publicar veredito</button>
+    <div className="form-grid">
+      <VerdictSelect label="Veredito" value={verdict} onChange={setVerdict} disabled={disabled} />
+      <label>
+        Relatório da checagem (CID no IPFS)
+        <input placeholder="bafy…" value={cid} disabled={disabled} onChange={(e) => setCid(e.target.value)} />
+      </label>
+      <ConfirmButton
+        disabled={disabled || !ready}
+        confirm={`Publicar o veredito "${VERDICTS[verdict]}"? Depois de publicado, ele não pode ser alterado.`}
+        onConfirm={() => onSend(verdict, cid.trim())}
+      >
+        Publicar veredito
+      </ConfirmButton>
     </div>
   );
 }
 
-function ContestForm({ minStake, closed, onSend }) {
+function ContestForm({ minStake, disabled, onSend }) {
   const [cid, setCid] = useState("");
   const [stake, setStake] = useState(formatEther(minStake));
+  let value = null;
+  try {
+    value = parseEther(stake.trim() || "0");
+  } catch {
+    value = null;
+  }
+  const stakeError = value === null ? "Informe um valor em ETH, por exemplo 0.001." : value < minStake ? `A caução mínima é ${formatEther(minStake)} ETH.` : "";
+  const ready = cid.trim() !== "" && !stakeError;
   return (
-    <div className="row">
-      <input placeholder="CID da justificativa" value={cid} disabled={closed} onChange={(e) => setCid(e.target.value)} />
+    <div className="form-grid">
       <label>
-        Caução (ETH) <input value={stake} disabled={closed} onChange={(e) => setStake(e.target.value)} />
+        Justificativa da contestação (CID no IPFS)
+        <input placeholder="bafy…" value={cid} disabled={disabled} onChange={(e) => setCid(e.target.value)} />
       </label>
-      <button disabled={closed} onClick={() => onSend(cid, parseEther(stake || "0"))}>
+      <label>
+        Caução (ETH)
+        <input value={stake} disabled={disabled} inputMode="decimal" onChange={(e) => setStake(e.target.value)} />
+      </label>
+      {!disabled && stakeError && <p className="field-error">{stakeError}</p>}
+      <p className="hint">A caução volta para você se o veredito for revertido ou o resultado for inconclusivo. Se o painel mantiver o veredito, ela é dividida entre os revisores da maioria.</p>
+      <ConfirmButton
+        disabled={disabled || !ready}
+        confirm={`Contestar este veredito depositando ${stake.trim()} ETH de caução?`}
+        onConfirm={() => onSend(cid.trim(), value)}
+      >
         Contestar
-      </button>
+      </ConfirmButton>
     </div>
   );
 }
 
-function VoteForm({ closed, onSend }) {
+function VoteForm({ disabled, onSend }) {
   const [verdict, setVerdict] = useState(1);
   return (
-    <div className="row">
-      <VerdictSelect value={verdict} onChange={setVerdict} disabled={closed} />
-      <button disabled={closed} onClick={() => onSend(verdict)}>
+    <div className="form-grid">
+      <VerdictSelect label="Seu voto" value={verdict} onChange={setVerdict} disabled={disabled} />
+      <ConfirmButton
+        disabled={disabled}
+        confirm={`Votar "${VERDICTS[verdict]}"? O voto não pode ser alterado.`}
+        onConfirm={() => onSend(verdict)}
+      >
         Votar
-      </button>
+      </ConfirmButton>
     </div>
   );
 }

@@ -34,7 +34,11 @@ export function caseContract(address, runner) {
 
 /// Conecta pela MetaMask (pede permissao ao usuario).
 export async function connectMetaMask() {
-  if (!window.ethereum) throw new Error("MetaMask nao encontrada neste navegador.");
+  if (!window.ethereum) {
+    throw Object.assign(new Error("MetaMask nao encontrada"), {
+      userMessage: "Nenhuma carteira encontrada neste navegador. Instale a extensão MetaMask para conectar.",
+    });
+  }
   const provider = new BrowserProvider(window.ethereum);
   await provider.send("eth_requestAccounts", []);
   return provider;
@@ -56,9 +60,19 @@ export async function increaseLocalTime(seconds) {
 const errorsInterface = new Interface([...hubArtifact.abi, ...caseArtifact.abi].filter((f) => f.type === "error"));
 
 /// Mensagem em portugues para um erro de transacao ou leitura (F41): decodifica o erro
-/// customizado pela ABI dos dois contratos e traduz em lib/errors.js.
+/// customizado pela ABI dos dois contratos e traduz em lib/errors.js. O nome do erro e o erro
+/// original ficam no console, para depuracao; a tela so mostra a frase (D34).
 export function describeError(err) {
-  return explainError(err, decodeRevert(err));
+  const revert = decodeRevert(err);
+  console.error(revert ? `Lastro: erro do contrato ${revert.name}` : "Lastro: erro", err);
+  return explainError(err, revert);
+}
+
+/// Nome da rede para a tela.
+export function networkName(chainId) {
+  if (chainId === LOCAL_CHAIN_ID) return "Nó local";
+  if (chainId === SEPOLIA_CHAIN_ID) return "Sepolia";
+  return `Rede ${chainId}`;
 }
 
 function decodeRevert(err) {

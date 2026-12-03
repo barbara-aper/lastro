@@ -1,5 +1,7 @@
 // Bancada do Lastro (Etapa V, D26): conecta a carteira, le o Hub e mostra as telas.
 // Toda escrita passa por `send`, que acompanha a transacao e recarrega as leituras.
+// Layout (D34): cabecalho com a carteira, abas por tarefa (casos, consulta, agencias, nova
+// alegacao, administracao) e o feed ao vivo numa coluna lateral.
 import { useCallback, useEffect, useState } from "react";
 import {
   LOCAL_CHAIN_ID,
@@ -11,6 +13,7 @@ import {
   hubAddressFor,
   hubContract,
   hubDeploymentBlockFor,
+  networkName,
 } from "./lib/chain.js";
 import { WalletBar } from "./components/WalletBar.jsx";
 import { TxStatus } from "./components/TxStatus.jsx";
@@ -21,15 +24,29 @@ import { CaseList } from "./components/CaseList.jsx";
 import { CaseDetail } from "./components/CaseDetail.jsx";
 import { AgencyTable } from "./components/AgencyTable.jsx";
 import { ClaimTimeline } from "./components/ClaimTimeline.jsx";
-import { LiveFeed } from "./components/LiveFeed.jsx";
+import { AlertsBanner, LiveFeedPanel, useLiveFeed } from "./components/LiveFeed.jsx";
+
+const VIEWS = {
+  casos: "Casos",
+  consultar: "Consultar URL",
+  agencias: "Agências",
+  nova: "Nova alegação",
+  admin: "Administração",
+};
+
+function viewFromHash() {
+  const view = window.location.hash.replace("#", "");
+  return view in VIEWS ? view : "casos";
+}
 
 export function App() {
   const [wallet, setWallet] = useState(null); // { provider, signer, account, chainId, mode }
   const [localAccounts, setLocalAccounts] = useState([]); // contas do no local, na ordem #0, #1...
   const [hubInfo, setHubInfo] = useState(null); // { owner, config, accredited, chainTime }
   const [version, setVersion] = useState(0); // muda a cada bloco novo: forca as leituras a recarregar
-  const [tx, setTx] = useState(null); // { state: "pending" | "ok" | "error", message }
+  const [tx, setTx] = useState(null); // { state: "signing" | "pending" | "ok" | "error", label, message }
   const [selectedCase, setSelectedCase] = useState(null);
+  const [view, setView] = useState(viewFromHash);
 
   const hubAddress = wallet && hubAddressFor(wallet.chainId);
   const hub = hubAddress ? hubContract(hubAddress, wallet.signer) : null;
@@ -38,8 +55,26 @@ export function App() {
   const timelineHubAddress = hubAddressFor(timelineChainId);
   const timelineDeploymentBlock = hubDeploymentBlockFor(timelineChainId);
   const timelineProvider = localTimeline ? wallet.provider : SEPOLIA_READ_PROVIDER;
-  const timelineNetworkLabel = localTimeline ? "nó local" : "Sepolia";
+  const timelineNetworkLabel = networkName(timelineChainId);
   const alertAccount = wallet?.chainId === timelineChainId ? wallet.account : null;
+  const feed = useLiveFeed({ hubAddress: timelineHubAddress, provider: timelineProvider, account: alertAccount });
+
+  // --- navegacao: a aba fica no endereco (#casos, #agencias...) para o "voltar" funcionar ---
+  useEffect(() => {
+    const onHash = () => setView(viewFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  function go(next) {
+    if (window.location.hash !== `#${next}`) window.location.hash = next;
+    setView(next);
+  }
+
+  const openCase = useCallback((address) => {
+    setSelectedCase(address);
+    go("casos");
+  }, []);
 
   // --- conexao ---
   async function connectWith(provider, mode, accountIndex = 0) {
@@ -52,7 +87,7 @@ export function App() {
     try {
       await connectWith(await connectMetaMask(), "metamask");
     } catch (err) {
-      setTx({ state: "error", message: describeError(err) });
+      setTx({ state: "error", label: "Conectar carteira", message: describeError(err) });
     }
   }
 
@@ -62,7 +97,11 @@ export function App() {
       setLocalAccounts(await provider.send("eth_accounts", []));
       await connectWith(provider, "local", index);
     } catch {
-      setTx({ state: "error", message: "No local nao respondeu em 127.0.0.1:8545 (rode npx hardhat node)." });
+      setTx({
+        state: "error",
+        label: "Nó local",
+        message: "O nó local não respondeu em 127.0.0.1:8545. Inicie-o com npm run local:node.",
+      });
     }
   }
 
@@ -105,19 +144,23 @@ export function App() {
   }, [hubAddress, wallet?.account, version]);
 
   // --- transacoes ---
-  const send = useCallback(async (label, makeTx) => {
-    setTx({ state: "pending", message: `${label}: aguardando confirmacao...` });
-    try {
-      const sent = await makeTx();
-      await sent.wait();
-      setTx({ state: "ok", message: `${label}: confirmada.` });
-      setVersion((v) => v + 1);
-      return true;
-    } catch (err) {
-      setTx({ state: "error", message: `${label}: ${describeError(err)}` });
-      return false;
-    }
-  }, []);
+  const send = useCallback(
+    async (label, makeTx) => {
+      setTx({ state: wallet?.mode === "metamask" ? "signing" : "pending", label });
+      try {
+        const sent = await makeTx();
+        setTx({ state: "pending", label });
+        await sent.wait();
+        setTx({ state: "ok", label });
+        setVersion((v) => v + 1);
+        return true;
+      } catch (err) {
+        setTx({ state: "error", label, message: describeError(err) });
+        return false;
+      }
+    },
+    [wallet?.mode],
+  );
 
   /// Rotulo de um endereco: "#3 0x1234…abcd" para contas do no local.
   const labelOf = useCallback(
@@ -139,51 +182,98 @@ export function App() {
     isOwner: hubInfo.owner.toLowerCase() === wallet.account.toLowerCase(),
   };
 
+  // Abas que a conta pode usar; uma aba indisponivel (ex.: trocou de conta) volta para Casos.
+  const available = { casos: true, consultar: true, agencias: true, nova: Boolean(app?.accredited), admin: Boolean(app?.isOwner) };
+  const current = available[view] ? view : "casos";
+
   return (
-    <div className="page">
-      <header>
-        <h1>Lastro <small>registro público de checagens</small></h1>
-        <WalletBar
-          wallet={wallet}
-          localAccounts={localAccounts}
-          onConnectMetaMask={onConnectMetaMask}
-          onUseLocalAccount={onUseLocalAccount}
-          accredited={hubInfo?.accredited}
-          isOwner={app?.isOwner}
-        />
+    <>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <a className="brand" href="#casos" onClick={() => go("casos")}>
+            Lastro <small>registro público de checagens</small>
+          </a>
+          <WalletBar
+            wallet={wallet}
+            localAccounts={localAccounts}
+            onConnectMetaMask={onConnectMetaMask}
+            onUseLocalAccount={onUseLocalAccount}
+            accredited={hubInfo?.accredited}
+            isOwner={app?.isOwner}
+          />
+        </div>
+        <nav className="tabs" aria-label="Seções">
+          {Object.entries(VIEWS)
+            .filter(([key]) => available[key])
+            .map(([key, label]) => (
+              <a key={key} href={`#${key}`} className={key === current ? "active" : ""} aria-current={key === current ? "page" : undefined}>
+                {label}
+              </a>
+            ))}
+        </nav>
       </header>
 
+      {app && wallet.chainId === LOCAL_CHAIN_ID && <TimeTravel chainTime={app.chainTime} onDone={() => setVersion((v) => v + 1)} />}
+
+      <div className="layout">
+        <main>
+          <AlertsBanner feed={feed} onOpenCase={openCase} />
+          {wallet && !hubAddress && (
+            <p className="notice warning">
+              O Lastro não está disponível na rede conectada ({networkName(wallet.chainId)}). Troque a carteira para a Sepolia.
+            </p>
+          )}
+
+          {current === "casos" &&
+            (app ? (
+              <div className={`cases ${selectedCase ? "with-detail" : ""}`}>
+                <CaseList app={app} selected={selectedCase} onSelect={setSelectedCase} />
+                {selectedCase && <CaseDetail app={app} address={selectedCase} onClose={() => setSelectedCase(null)} />}
+              </div>
+            ) : (
+              <ConnectPrompt onConnect={onConnectMetaMask} onConsult={() => go("consultar")} />
+            ))}
+          {current === "consultar" && (
+            <ClaimTimeline
+              hubAddress={timelineHubAddress}
+              provider={timelineProvider}
+              networkLabel={timelineNetworkLabel}
+              deploymentBlock={timelineDeploymentBlock}
+            />
+          )}
+          {current === "agencias" &&
+            (app ? <AgencyTable app={app} /> : <ConnectPrompt onConnect={onConnectMetaMask} onConsult={() => go("consultar")} />)}
+          {current === "nova" && app && <SubmitClaim app={app} onOpenCase={openCase} />}
+          {current === "admin" && app && <OwnerPanel app={app} />}
+        </main>
+
+        <aside className="sidebar">
+          <LiveFeedPanel feed={feed} networkLabel={timelineNetworkLabel} onOpenCase={openCase} />
+        </aside>
+      </div>
+
       <TxStatus tx={tx} onClose={() => setTx(null)} />
-      <ClaimTimeline
-        hubAddress={timelineHubAddress}
-        provider={timelineProvider}
-        networkLabel={timelineNetworkLabel}
-        deploymentBlock={timelineDeploymentBlock}
-      />
-      <LiveFeed
-        hubAddress={timelineHubAddress}
-        provider={timelineProvider}
-        networkLabel={timelineNetworkLabel}
-        account={alertAccount}
-        onOpenCase={setSelectedCase}
-      />
+    </>
+  );
+}
 
-      {wallet && !hubAddress && (
-        <p className="warning">
-          Não há Hub implantado na rede {wallet.chainId}. Use o nó local (31337) ou a Sepolia (11155111).
-        </p>
-      )}
-
-      {app && (
-        <>
-          {wallet.chainId === LOCAL_CHAIN_ID && <TimeTravel chainTime={app.chainTime} onDone={() => setVersion((v) => v + 1)} />}
-          {app.isOwner && <OwnerPanel app={app} />}
-          {app.accredited && <SubmitClaim app={app} onOpenCase={setSelectedCase} />}
-          {selectedCase && <CaseDetail app={app} address={selectedCase} onClose={() => setSelectedCase(null)} />}
-          <CaseList app={app} selected={selectedCase} onSelect={setSelectedCase} />
-          <AgencyTable app={app} />
-        </>
-      )}
-    </div>
+/// Tela inicial sem carteira: o que o Lastro e e os dois caminhos possiveis.
+function ConnectPrompt({ onConnect, onConsult }) {
+  return (
+    <section className="card intro">
+      <h2>Checagens de fatos registradas na blockchain</h2>
+      <p>
+        Agências de checagem publicam vereditos sobre conteúdos da internet. Outras agências podem contestá-los, e um painel de
+        revisão decide. Tudo fica registrado publicamente.
+      </p>
+      <div className="row">
+        <button className="primary" onClick={onConnect}>
+          Conectar carteira
+        </button>
+        <button className="ghost" onClick={onConsult}>
+          Consultar uma URL sem conectar
+        </button>
+      </div>
+    </section>
   );
 }

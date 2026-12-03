@@ -309,8 +309,8 @@
       "responsavel": "A",
       "descricao": "README com arquitetura, decisoes, limitacoes, enderecos na Sepolia, link da dApp e como rodar",
       "verificacao": ["clone limpo + ./init.sh passa seguindo o README"],
-      "observacao": "03/dez: README reescrito para visitantes (funcionalidades, rede publica, como rodar local e na Sepolia, testes, deploy, estrutura); decisoes e detalhes internos ficam em docs/, por pedido da Pessoa A. Clone limpo + instalacao do README + ./init.sh passou (50 testes e build). Falta o link da dApp publicada, que entra com F33.",
-      "passes": false
+      "observacao": "03/dez: README reescrito para visitantes (funcionalidades, rede publica, como rodar local e na Sepolia, testes, deploy, estrutura); decisoes e detalhes internos ficam em docs/, por pedido da Pessoa A. Clone limpo + instalacao do README + ./init.sh passou (50 testes e build). Link da dApp publicada incluido; URL conferida em 03/dez.",
+      "passes": true
     },
     {
       "id": "F33",
@@ -319,8 +319,8 @@
       "responsavel": "A",
       "descricao": "dApp acessivel via http (D23)",
       "verificacao": ["URL publica abre a dApp conectada ao Hub na Sepolia"],
-      "observacao": "03/dez: workflow .github/workflows/pages.yml (build do frontend/ e deploy no Pages a cada push na main). Build reproduzida em clone limpo e servida em subcaminho (/lastro/): consulta por URL na Sepolia e feed funcionaram, sem erros no console. Falta ativar o Pages (Source = GitHub Actions), fazer o merge na main e abrir a URL publica.",
-      "passes": false
+      "observacao": "03/dez: workflow .github/workflows/pages.yml (build do frontend/ e deploy no Pages a cada push na main). Build reproduzida em clone limpo e servida em subcaminho (/lastro/): consulta por URL na Sepolia e feed funcionaram, sem erros no console. Publicada em 03/dez apos ativar o Pages (Source = GitHub Actions) e rodar o workflow de novo: https://barbara-aper.github.io/lastro/ abriu, consultou uma URL na Sepolia sem carteira e conectou o feed, sem erros no console.",
+      "passes": true
     },
     {
       "id": "F34",
@@ -428,6 +428,48 @@
         "dentro do prazo as tres acoes continuam habilitadas"
       ],
       "observacao": "Origem: C12 do roteiro (02/dez). O formulario de contestacao tambem continua visivel em Published depois da janela, caminho plausivel para o ContestationWindowClosed relatado. O contrato continua sendo a autoridade sobre o prazo. Implementada: frontend/src/lib/deadlines.js (mesmo limite do contrato, agora >= prazo) e CaseDetail.jsx; test/dapp/deadlines.ts. No browser local, Contestar e Entrar no painel ficaram desabilitados com a explicacao ao fim do prazo e habilitados dentro dele. ./init.sh passou com 120 testes.",
+      "passes": true
+    },
+    {
+      "id": "F43",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Acoes do caso conforme o papel da conta (D34): so fica habilitado o que o contrato aceitaria; o resto aparece desabilitado com o motivo",
+      "verificacao": [
+        "em cada etapa do caso, a acao fica habilitada para uma conta exatamente quando o staticCall da transacao dessa conta passa (test/dapp/permissions.ts)",
+        "autora nao ve Contestar habilitado; autora e contestante nao veem Entrar no painel habilitado; quem ja votou ve o voto e nao vota de novo",
+        "Credenciar e Descredenciar so ficam habilitados conforme a situacao da agencia escolhida; configuracao invalida e barrada antes de enviar"
+      ],
+      "observacao": "Implementada em frontend/src/lib/permissions.js, CaseDetail.jsx e OwnerPanel.jsx. 03/dez, branch ui_ux. ./init.sh passou (52 testes e build). Validado no browser local com as contas #0 a #7, em um caso completo (submeter, publicar, contestar, painel de 3, voto, avanco de tempo, finalizar inconclusivo, saque), e em 375 px sem rolagem horizontal; sem erros no console.",
+      "passes": true
+    },
+    {
+      "id": "F44",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Mensagens sem termos de codigo (D34): erros sem o nome do erro customizado, falhas nao reconhecidas com mensagem generica e aviso de transacao em etapas",
+      "verificacao": [
+        "mensagens de revert nao contem o nome do erro nem enderecos (test/dapp/errors.ts)",
+        "erro nao reconhecido do ethers vira mensagem generica; o erro original vai para o console",
+        "aviso de transacao mostra confirmar na carteira, registrando e pronto (some sozinho) ou erro (fica ate fechar)"
+      ],
+      "observacao": "Implementada em frontend/src/lib/errors.js, chain.js e TxStatus.jsx. 03/dez, branch ui_ux. ./init.sh passou (52 testes e build). Validado no browser local com as contas #0 a #7, em um caso completo (submeter, publicar, contestar, painel de 3, voto, avanco de tempo, finalizar inconclusivo, saque), e em 375 px sem rolagem horizontal; sem erros no console.",
+      "passes": true
+    },
+    {
+      "id": "F45",
+      "etapa": "7",
+      "area": "dapp",
+      "responsavel": "A",
+      "descricao": "Layout separado por tarefa (D34): abas, feed ao vivo em coluna lateral, alertas no topo, etapas do caso e dados tecnicos recolhidos",
+      "verificacao": [
+        "abas Casos, Consultar URL e Agencias para todos; Nova alegacao so para agencia credenciada; Administracao so para a conta administradora",
+        "lista de casos e pagina do caso lado a lado no desktop e empilhadas no celular, sem rolagem horizontal em 375 px",
+        "feed ao vivo fica numa coluna propria e os alertas de contestacao aparecem no topo com Abrir caso"
+      ],
+      "observacao": "Implementada em App.jsx, LiveFeed.jsx, CaseList.jsx, WalletBar.jsx, ui.jsx e styles.css. 03/dez, branch ui_ux. ./init.sh passou (52 testes e build). Validado no browser local com as contas #0 a #7, em um caso completo (submeter, publicar, contestar, painel de 3, voto, avanco de tempo, finalizar inconclusivo, saque), e em 375 px sem rolagem horizontal; sem erros no console.",
       "passes": true
     }
   ]

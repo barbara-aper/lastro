@@ -4,6 +4,28 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 03/dez/2026 — Etapa 7, interface voltada ao usuário (F43, F44, F45; D34)
+
+**Feito** (só frontend, branch `ui_ux`)
+- Ações do caso conforme o papel da conta: `frontend/src/lib/permissions.js` repete os modifiers do ClaimCase; o que a conta não pode fazer aparece desabilitado com o motivo (ex.: a autora não contesta nem revisa o próprio veredito). Painel de administração só habilita Credenciar ou Descredenciar conforme a situação da agência e valida a configuração antes de enviar.
+- Mensagens: sem nome de erro na tela (vai para o console), mensagem genérica para falha não reconhecida, textos revistos (acentos, sem "Hub", "CID" ou "contentHash" como rótulo principal), aviso de transação em etapas (confirmar na carteira, registrando, pronto) e confirmação antes de publicar, contestar, votar e descredenciar.
+- Layout: cabeçalho com rede, conta e papel; abas Casos, Consultar URL, Agências, Nova alegação (agência) e Administração (dono); lista de casos com filtro e página do caso lado a lado, com etapas do caso e "Dados técnicos" recolhidos; feed ao vivo em coluna lateral; alertas no topo; barra do ambiente de teste com o avanço de tempo.
+- Testes: `test/dapp/permissions.ts` (novo: em cada etapa, a ação fica habilitada exatamente quando o `staticCall` da conta passa) e `test/dapp/errors.ts` (sem nome de erro na mensagem; fallback genérico).
+
+**Verificação:** `./init.sh` verde (52 testes e build da dApp). No browser local, caso completo com as contas #0 a #7: submeter, publicar, contestar, painel de 3, voto, avanço de tempo, finalizar (inconclusivo) e saque da caução; motivos de bloqueio conferidos para autora, contestante, visitante e revisor que já votou; validação da configuração; tela de 375 px sem rolagem horizontal; sem erros no console. **Não testado:** MetaMask na Sepolia (etapas "Confirme na carteira" só aparecem com ela).
+
+**Próximo passo:** a dupla revisa a branch `ui_ux` e decide o merge na `main` (o Pages republica a dApp a cada push na `main`).
+
+## 03/dez/2026 — Etapa 8, dApp publicada (F32 e F33 concluídas)
+
+**Feito**
+- A primeira execução do workflow, no merge da PR #2, falhou só no deploy (`Failed to create deployment (status: 404)`): o Pages ainda não estava ativado. A Pessoa B ativou o Pages com Source = GitHub Actions e o workflow foi executado de novo, com sucesso.
+- F32 e F33 marcadas como concluídas.
+
+**Verificação:** https://barbara-aper.github.io/lastro/ abriu a dApp, sem o seletor do nó local; a consulta de uma URL respondeu pela Sepolia ("Nenhum caso encontrado") sem carteira e o feed conectou à Sepolia; sem erros no console.
+
+**Próximo passo:** marcos de entrega: vídeo dos testes (F34) e envio do Forms até 17h (F35); depois, a apresentação (F36).
+
 ## 03/dez/2026 — Etapa 8, hospedagem no GitHub Pages (F33, parcial)
 
 **Feito**

@@ -1,17 +1,20 @@
+// Feed ao vivo (eventos do Hub e dos casos) e alertas para a conta conectada. O hook
+// useLiveFeed assina os eventos uma vez; a coluna lateral mostra o feed e o topo da pagina
+// mostra os alertas.
 import { useEffect, useMemo, useState } from "react";
 import { describeError, hubContract, short, VERDICTS } from "../lib/chain.js";
 import { getContestAlert } from "../lib/contest-alerts.js";
 import { subscribeLiveFeed } from "../lib/live-feed.js";
 
 const EVENT_TITLES = {
-  ClaimSubmitted: "Nova checagem submetida",
-  VerdictPublished: "Novo veredito publicado",
+  ClaimSubmitted: "Nova alegação submetida",
+  VerdictPublished: "Veredito publicado",
   VerdictContested: "Veredito contestado",
 };
 
 const MAX_EVENTS = 20;
 
-export function LiveFeed({ hubAddress, provider, networkLabel, account, onOpenCase }) {
+export function useLiveFeed({ hubAddress, provider, account }) {
   const hub = useMemo(
     () => (hubAddress && provider ? hubContract(hubAddress, provider) : null),
     [hubAddress, provider],
@@ -50,7 +53,7 @@ export function LiveFeed({ hubAddress, provider, networkLabel, account, onOpenCa
               });
             })
             .catch((cause) => {
-              if (active) setError(`Não foi possível verificar o alerta de contestação: ${describeError(cause)}`);
+              if (active) setError(`Não foi possível verificar os alertas: ${describeError(cause)}`);
             });
         }
       },
@@ -58,7 +61,7 @@ export function LiveFeed({ hubAddress, provider, networkLabel, account, onOpenCa
         if (active) setReady(true);
       },
       onError: (cause) => {
-        if (active) setError(`Não foi possível acompanhar os eventos: ${describeError(cause)}`);
+        if (active) setError(`O feed parou de atualizar: ${describeError(cause)}`);
       },
     });
 
@@ -68,42 +71,32 @@ export function LiveFeed({ hubAddress, provider, networkLabel, account, onOpenCa
     };
   }, [hub, provider, account]);
 
+  const dismissAlert = (id) => setAlerts((current) => current.filter((a) => a.id !== id));
+  return { events, alerts, error, ready, dismissAlert };
+}
+
+/// Coluna lateral com as atividades recentes.
+export function LiveFeedPanel({ feed, networkLabel, onOpenCase }) {
+  const { events, error, ready } = feed;
   return (
-    <section className="card">
-      <h2>Feed ao vivo</h2>
-      <p className="muted" role="status">
-        {ready ? `Acompanhando novas atividades: ${networkLabel}.` : "Conectando ao Hub..."}
+    <section className="card feed" aria-label="Atividade recente">
+      <h2>Atividade recente</h2>
+      <p className="muted small" role="status">
+        <span className={`dot ${ready ? "live" : ""}`} aria-hidden="true" />
+        {ready ? `Ao vivo · ${networkLabel}` : "Conectando…"}
       </p>
-      {error && <p className="warning" role="alert">{error}</p>}
-      {alerts.length > 0 && (
-        <div className="contest-alerts" aria-live="polite">
-          <h3>Alertas para você</h3>
-          <ul className="live-feed">
-            {alerts.map((alert) => (
-              <li key={alert.id}>
-                <strong>
-                  {alert.type === "author" ? "Seu veredito foi contestado" : "Convocação para o painel"}
-                </strong>
-                <p>
-                  {alert.type === "author"
-                    ? `${short(alert.contestant)} contestou o caso ${short(alert.claimCase)}.`
-                    : `Você pode revisar o caso contestado por ${short(alert.contestant)}.`}
-                </p>
-                <button onClick={() => onOpenCase(alert.claimCase)}>Abrir caso</button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {error && <p className="notice error" role="alert">{error}</p>}
       {events.length === 0 ? (
-        <p className="muted">Aguardando novas checagens e vereditos.</p>
+        <p className="muted small">Novas alegações, vereditos e contestações aparecem aqui assim que acontecem.</p>
       ) : (
-        <ol className="live-feed" aria-live="polite">
+        <ol className="feed-list" aria-live="polite">
           {events.map((event) => (
             <li key={event.id}>
-              <time>Bloco {event.blockNumber}</time>
-              <strong>{EVENT_TITLES[event.name]}</strong>
-              <p>{describeEvent(event)}</p>
+              <button className="feed-item" onClick={() => onOpenCase(event.claimCase)}>
+                <strong>{EVENT_TITLES[event.name]}</strong>
+                <span>{describeEvent(event)}</span>
+                <time>bloco {event.blockNumber}</time>
+              </button>
             </li>
           ))}
         </ol>
@@ -112,12 +105,44 @@ export function LiveFeed({ hubAddress, provider, networkLabel, account, onOpenCa
   );
 }
 
+/// Avisos para a conta conectada (veredito contestado ou convite para o painel).
+export function AlertsBanner({ feed, onOpenCase }) {
+  const { alerts, dismissAlert } = feed;
+  if (alerts.length === 0) return null;
+  return (
+    <section className="alerts" aria-live="polite" aria-label="Alertas para você">
+      {alerts.map((alert) => (
+        <div key={alert.id} className="alert">
+          <div>
+            <strong>{alert.type === "author" ? "Seu veredito foi contestado" : "Você pode revisar um caso"}</strong>
+            <p>
+              {alert.type === "author"
+                ? `A agência ${short(alert.contestant)} contestou o caso ${short(alert.claimCase)}.`
+                : `O caso ${short(alert.claimCase)} foi contestado e precisa de agências no painel de revisão.`}
+            </p>
+          </div>
+          <div className="row">
+            <button
+              className="primary"
+              onClick={() => {
+                onOpenCase(alert.claimCase);
+                dismissAlert(alert.id);
+              }}
+            >
+              Abrir caso
+            </button>
+            <button className="ghost" onClick={() => dismissAlert(alert.id)} aria-label="Dispensar alerta">
+              Dispensar
+            </button>
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function describeEvent(event) {
-  if (event.name === "ClaimSubmitted") {
-    return `Autor ${short(event.author)} · caso ${short(event.claimCase)} · hash ${event.contentHash}`;
-  }
-  if (event.name === "VerdictPublished") {
-    return `Agência ${short(event.agency)} · ${VERDICTS[event.verdict]} · hash ${event.contentHash}`;
-  }
-  return `Agência ${short(event.contestant)} contestou o caso ${short(event.claimCase)} · hash ${event.contentHash}`;
+  if (event.name === "ClaimSubmitted") return `Agência ${short(event.author)} abriu o caso ${short(event.claimCase)}.`;
+  if (event.name === "VerdictPublished") return `Agência ${short(event.agency)} publicou "${VERDICTS[event.verdict]}".`;
+  return `Agência ${short(event.contestant)} contestou o caso ${short(event.claimCase)}.`;
 }

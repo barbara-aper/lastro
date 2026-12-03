@@ -1,11 +1,19 @@
-// Lista de casos (mais novo primeiro) lida com listCases + getSummary de cada caso.
-// Casos em Aberto aparecem destacados como "aguardando veredito" (D12).
+// Lista de casos (mais novo primeiro) lida com listCases + getSummary de cada caso, com filtro
+// por etapa. Casos em Aberto aparecem como "aguardando veredito" (D12).
 import { useEffect, useState } from "react";
-import { OUTCOMES, STATES, State, VERDICTS, caseContract, formatTime } from "../lib/chain.js";
+import { OUTCOMES, State, VERDICTS, caseContract, formatTime } from "../lib/chain.js";
+import { StateBadge } from "./ui.jsx";
+
+const FILTERS = [
+  ["todos", "Todos", () => true],
+  ["andamento", "Em andamento", (s) => s !== State.Finalized],
+  ["finalizados", "Finalizados", (s) => s === State.Finalized],
+];
 
 export function CaseList({ app, selected, onSelect }) {
   const { hub, wallet, version, labelOf } = app;
-  const [cases, setCases] = useState([]);
+  const [cases, setCases] = useState(null);
+  const [filter, setFilter] = useState("todos");
 
   useEffect(() => {
     let active = true;
@@ -20,47 +28,53 @@ export function CaseList({ app, selected, onSelect }) {
     };
   }, [hub.target, version]);
 
+  const matches = FILTERS.find(([key]) => key === filter)[2];
+  const shown = (cases ?? []).filter((c) => matches(Number(c.state)));
+
   return (
-    <section className="card">
-      <h2>Casos ({cases.length})</h2>
-      {cases.length === 0 ? (
-        <p className="muted">Nenhum caso ainda.</p>
+    <section className="card case-list" aria-label="Casos">
+      <div className="row between">
+        <h2>Casos {cases && <span className="count">{cases.length}</span>}</h2>
+        <div className="chips" role="group" aria-label="Filtrar casos">
+          {FILTERS.map(([key, label]) => (
+            <button key={key} className={`chip ${filter === key ? "active" : ""}`} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {cases === null ? (
+        <p className="muted">Carregando casos…</p>
+      ) : shown.length === 0 ? (
+        <p className="muted">{cases.length === 0 ? "Nenhuma alegação submetida ainda." : "Nenhum caso neste filtro."}</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Caso</th>
-              <th>Autor</th>
-              <th>Estado</th>
-              <th>Veredito</th>
-              <th>Resultado</th>
-              <th>Próximo prazo</th>
-            </tr>
-          </thead>
-          <tbody>
-            {cases.map((c) => {
-              const state = Number(c.state);
-              const deadline =
-                state === State.Published ? c.contestationEndsAt : state === State.Contested || state === State.InReview ? c.reviewDeadline : 0;
-              return (
-                <tr
-                  key={c.claimCase}
-                  className={`${c.claimCase === selected ? "selected" : ""} ${state === State.Open ? "waiting" : ""}`}
+        <ul className="case-items">
+          {shown.map((c) => {
+            const state = Number(c.state);
+            const verdict = Number(c.finalVerdict) || Number(c.originalVerdict);
+            const deadline = state === State.Published ? c.contestationEndsAt : state === State.Contested || state === State.InReview ? c.reviewDeadline : 0n;
+            return (
+              <li key={c.claimCase}>
+                <button
+                  className={`case-item ${c.claimCase === selected ? "selected" : ""}`}
+                  aria-current={c.claimCase === selected ? "true" : undefined}
                   onClick={() => onSelect(c.claimCase)}
                 >
-                  <td>
-                    <code>{c.claimCase.slice(0, 10)}…</code>
-                  </td>
-                  <td>{labelOf(c.author)}</td>
-                  <td>{state === State.Open ? "Aguardando veredito" : STATES[state]}</td>
-                  <td>{VERDICTS[Number(c.finalVerdict) || Number(c.originalVerdict)]}</td>
-                  <td>{OUTCOMES[Number(c.outcome)]}</td>
-                  <td>{formatTime(deadline)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                  <span className="case-item-top">
+                    <StateBadge state={state} />
+                    <strong>{state === State.Open ? "Aguardando veredito" : VERDICTS[verdict]}</strong>
+                  </span>
+                  <span className="muted small">
+                    Caso {labelOf(c.claimCase)} · agência {labelOf(c.author)}
+                  </span>
+                  <span className="muted small">
+                    {state === State.Finalized ? `Resultado: ${OUTCOMES[Number(c.outcome)]}` : deadline > 0n ? `Prazo: ${formatTime(deadline)}` : "Sem prazo correndo"}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );

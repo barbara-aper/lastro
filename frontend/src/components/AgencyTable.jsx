@@ -1,6 +1,7 @@
 // Agencias ordenadas por reputacao (listAgencies + getAgency). Inclui descredenciadas (D07).
 import { useEffect, useState } from "react";
 import { describeError, formatTime } from "../lib/chain.js";
+import { CopyButton } from "./ui.jsx";
 import { loadAgencyRanking, subscribeReputationRanking } from "../lib/reputation-ranking.js";
 
 export function AgencyTable({ app }) {
@@ -52,39 +53,48 @@ export function AgencyTable({ app }) {
     <section className="card">
       <h2>Agências</h2>
       <p className="muted" role="status">
-        {ready ? "Ranking atualizado ao vivo por ReputationUpdated." : "Conectando ao ranking de reputação..."}
+        Ordenadas por reputação, que começa em 100. Sobe quando o veredito da agência é mantido, quando a contestação dela é
+        aceita ou quando ela vota com a maioria do painel; cai quando o veredito é revertido ou a contestação é rejeitada.{" "}
+        <span className="small">
+          <span className={`dot ${ready ? "live" : ""}`} aria-hidden="true" />
+          {ready ? "Atualizado automaticamente." : "Conectando…"}
+        </span>
       </p>
-      {error && <p className="warning" role="alert">{error}</p>}
+      {error && <p className="notice error" role="alert">{error}</p>}
       <div className="table-scroll">
         <table>
           <thead>
             <tr>
+              <th>#</th>
               <th>Agência</th>
               <th>Situação</th>
-              <th>Reputação</th>
-              <th>Publicados</th>
-              <th>Mantidos</th>
-              <th>Revertidos</th>
-              <th>Revisões</th>
-              <th>Com a maioria</th>
-              <th>Desde</th>
+              <th className="num">Reputação</th>
+              <th className="num" title="Vereditos publicados">Publicados</th>
+              <th className="num" title="Vereditos mantidos após contestação ou sem contestação">Mantidos</th>
+              <th className="num" title="Vereditos revertidos pelo painel">Revertidos</th>
+              <th className="num" title="Participações em painéis de revisão">Revisões</th>
+              <th className="num" title="Votos alinhados com a maioria do painel">Com a maioria</th>
+              <th>Credenciada em</th>
             </tr>
           </thead>
           <tbody>
-            {agencies.map((a) => (
-              <tr key={a.address}>
+            {agencies.map((a, i) => (
+              <tr key={a.address} className={a.accredited ? "" : "inactive"}>
+                <td className="muted">{i + 1}</td>
                 <td>
                   <AgencyAddress address={a.address} label={labelOf(a.address)} />
                 </td>
-                <td>{a.accredited ? "credenciada" : "descredenciada"}</td>
                 <td>
+                  <span className={`badge ${a.accredited ? "ok" : "muted-badge"}`}>{a.accredited ? "Credenciada" : "Descredenciada"}</span>
+                </td>
+                <td className="num">
                   <strong>{String(a.reputation)}</strong>
                 </td>
-                <td>{String(a.verdictsPublished)}</td>
-                <td>{String(a.verdictsUpheld)}</td>
-                <td>{String(a.verdictsReverted)}</td>
-                <td>{String(a.reviewsDone)}</td>
-                <td>{String(a.reviewsWithMajority)}</td>
+                <td className="num">{String(a.verdictsPublished)}</td>
+                <td className="num">{String(a.verdictsUpheld)}</td>
+                <td className="num">{String(a.verdictsReverted)}</td>
+                <td className="num">{String(a.reviewsDone)}</td>
+                <td className="num">{String(a.reviewsWithMajority)}</td>
                 <td>{formatTime(a.accreditedAt)}</td>
               </tr>
             ))}
@@ -97,26 +107,11 @@ export function AgencyTable({ app }) {
 
 /// Endereco completo da agencia com botao de copiar (F40). O rotulo "#n" so aparece no no local.
 function AgencyAddress({ address, label }) {
-  const [copied, setCopied] = useState(false);
   const tag = label.startsWith("#") ? label.split(" ")[0] : "";
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(address);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1_500);
-    } catch {
-      window.prompt("Copie o endereço:", address);
-    }
-  }
-
   return (
     <span className="address">
       {tag && <span className="muted">{tag} </span>}
-      <code>{address}</code>{" "}
-      <button className="copy" onClick={copy} aria-label={`Copiar endereço ${address}`}>
-        {copied ? "Copiado" : "Copiar"}
-      </button>
+      <code>{address}</code> <CopyButton text={address} />
     </span>
   );
 }
