@@ -4,6 +4,53 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 03/dez/2026 — Etapa 7, identidade "Carimbo" e interface minimalista (F47; D35)
+
+**Feito** (só frontend, branch `ui_ux`)
+- Paleta e fontes da direção Carimbo em `styles.css` (tokens no `:root`): cabeçalho azul-tinta, dourado só na marca, na aba ativa e no papel da conta, fundo cinza-azulado, cartões sem sombra, selos de estado reajustados.
+- Cabeçalho numa barra só: marca "LASTRO" em carimbo, abas e carteira. Slogan "Fatos checados, com registro que ninguém apaga." só na tela inicial; título da aba e ícone com a nova paleta.
+- Removidos os textos explicativos: introdução de Nova alegação, Consultar URL, Agências e Administração; dicas de campos; títulos repetidos dos blocos de ação; explicações de reputação, caução e configuração. Indicadores "ao vivo" viraram um ponto ao lado do título.
+
+**Verificação:** `./init.sh` verde (52 testes e build da dApp). No browser local: tela inicial, caso aberto com ação bloqueada e motivo, 375 px sem rolagem horizontal, fonte Archivo carregada na marca, sem erros no console.
+
+**Próximo passo:** a dupla revisa a branch `ui_ux` e decide o merge na `main`.
+
+## 03/dez/2026 — Etapa 7, acabamento visual da interface (F46; D34)
+
+**Feito** (só frontend, branch `ui_ux`; tokens, selos de estado, etapas do caso e "Dados técnicos" já tinham entrado com F45)
+- Lista de casos: selo "Aguarda você" e filtro com contador nos casos em que a conta conectada tem o que fazer (publicar, votar ou sacar), pelas mesmas regras de `permissions.js`; "Pronto para finalizar" quando o prazo ou o quórum foi atingido.
+- Carregamento com esqueletos (lista e página do caso) e estados vazios explicados (lista, filtro, agências).
+- Administração: prazos digitados em minutos (aceita decimais) e enviados em segundos, com a duração legível ao lado.
+- Agências: barra de reputação proporcional, numeração e agências descredenciadas esmaecidas.
+- Consulta por URL: resumo no topo com o veredito atual ou final e a situação do caso, antes do histórico.
+- Título e ícone da aba, `meta description`, link "Pular para o conteúdo", animações desligadas com `prefers-reduced-motion`; contraste dos pares de cor conferido (todos acima de 4,5:1, nível AA).
+
+**Verificação:** `./init.sh` verde (52 testes e build da dApp). No browser local: selo e filtro "Aguarda você" para a autora de um caso aberto, resumo "Aguardando veredito" na consulta, barras de reputação, configuração salva com 5 e 10 min gravada como 300 e 600 s no Hub, 375 px sem rolagem horizontal, sem erros no console.
+
+**Próximo passo:** a dupla revisa a branch `ui_ux` e decide o merge na `main`.
+
+## 03/dez/2026 — Etapa 7, interface voltada ao usuário (F43, F44, F45; D34)
+
+**Feito** (só frontend, branch `ui_ux`)
+- Ações do caso conforme o papel da conta: `frontend/src/lib/permissions.js` repete os modifiers do ClaimCase; o que a conta não pode fazer aparece desabilitado com o motivo (ex.: a autora não contesta nem revisa o próprio veredito). Painel de administração só habilita Credenciar ou Descredenciar conforme a situação da agência e valida a configuração antes de enviar.
+- Mensagens: sem nome de erro na tela (vai para o console), mensagem genérica para falha não reconhecida, textos revistos (acentos, sem "Hub", "CID" ou "contentHash" como rótulo principal), aviso de transação em etapas (confirmar na carteira, registrando, pronto) e confirmação antes de publicar, contestar, votar e descredenciar.
+- Layout: cabeçalho com rede, conta e papel; abas Casos, Consultar URL, Agências, Nova alegação (agência) e Administração (dono); lista de casos com filtro e página do caso lado a lado, com etapas do caso e "Dados técnicos" recolhidos; feed ao vivo em coluna lateral; alertas no topo; barra do ambiente de teste com o avanço de tempo.
+- Testes: `test/dapp/permissions.ts` (novo: em cada etapa, a ação fica habilitada exatamente quando o `staticCall` da conta passa) e `test/dapp/errors.ts` (sem nome de erro na mensagem; fallback genérico).
+
+**Verificação:** `./init.sh` verde (52 testes e build da dApp). No browser local, caso completo com as contas #0 a #7: submeter, publicar, contestar, painel de 3, voto, avanço de tempo, finalizar (inconclusivo) e saque da caução; motivos de bloqueio conferidos para autora, contestante, visitante e revisor que já votou; validação da configuração; tela de 375 px sem rolagem horizontal; sem erros no console. **Não testado:** MetaMask na Sepolia (etapas "Confirme na carteira" só aparecem com ela).
+
+**Próximo passo:** a dupla revisa a branch `ui_ux` e decide o merge na `main` (o Pages republica a dApp a cada push na `main`).
+
+## 03/dez/2026 — Etapa 8, dApp publicada (F32 e F33 concluídas)
+
+**Feito**
+- A primeira execução do workflow, no merge da PR #2, falhou só no deploy (`Failed to create deployment (status: 404)`): o Pages ainda não estava ativado. A Pessoa B ativou o Pages com Source = GitHub Actions e o workflow foi executado de novo, com sucesso.
+- F32 e F33 marcadas como concluídas.
+
+**Verificação:** https://barbara-aper.github.io/lastro/ abriu a dApp, sem o seletor do nó local; a consulta de uma URL respondeu pela Sepolia ("Nenhum caso encontrado") sem carteira e o feed conectou à Sepolia; sem erros no console.
+
+**Próximo passo:** marcos de entrega: vídeo dos testes (F34) e envio do Forms até 17h (F35); depois, a apresentação (F36).
+
 ## 03/dez/2026 — Etapa 8, hospedagem no GitHub Pages (F33, parcial)
 
 **Feito**

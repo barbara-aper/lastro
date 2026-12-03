@@ -1,4 +1,5 @@
 // Avanco do relogio do no local, para nao esperar as janelas de contestacao e revisao.
+// So aparece conectado ao no local (ambiente de teste).
 import { formatTime, increaseLocalTime } from "../lib/chain.js";
 
 const STEPS = [
@@ -15,13 +16,18 @@ export function TimeTravel({ chainTime, onDone }) {
   }
 
   return (
-    <section className="card local">
-      <strong>Nó local</strong> · relógio da cadeia: {formatTime(chainTime)} ·{" "}
-      {STEPS.map(([label, s]) => (
-        <button key={s} onClick={() => advance(s)}>
-          {label}
-        </button>
-      ))}
-    </section>
+    <div className="dev-bar" role="region" aria-label="Ferramentas do nó local">
+      <span>
+        <strong>Nó local</strong> · <time>{formatTime(chainTime)}</time>
+      </span>
+      <span className="row">
+        Avançar
+        {STEPS.map(([label, s]) => (
+          <button key={s} className="ghost small" onClick={() => advance(s)}>
+            {label}
+          </button>
+        ))}
+      </span>
+    </div>
   );
 }

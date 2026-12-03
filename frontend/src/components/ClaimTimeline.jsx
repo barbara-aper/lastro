@@ -43,13 +43,13 @@ export function ClaimTimeline({ hubAddress, provider, networkLabel, deploymentBl
     let canonical;
     try {
       canonical = canonicalUrl(url);
-    } catch (err) {
-      setError(`URL inválida: ${err.message}`);
+    } catch {
+      setError("Esta URL não é válida: use um endereço completo, começando com http:// ou https://.");
       return;
     }
 
     if (!hub) {
-      setError(`Não há Hub configurado para a consulta na rede ${networkLabel}.`);
+      setError(`A consulta não está disponível na rede ${networkLabel}.`);
       return;
     }
 
@@ -70,20 +70,19 @@ export function ClaimTimeline({ hubAddress, provider, networkLabel, deploymentBl
       const claimReview = buildClaimReview({ canonicalUrl: canonical, contentHash, claimCase: address, chainId, events });
       setResult({ canonical, contentHash, address, events, claimReview });
     } catch (err) {
-      setError(`Não foi possível consultar a linha do tempo: ${describeError(err)}`);
+      // D32: o RPC publico pode nao ter o historico antigo; a falha aparece explicada.
+      describeError(err);
+      setError(
+        "Não foi possível carregar o histórico deste caso. O serviço público da rede pode não guardar eventos antigos ou estar fora do ar; tente de novo em instantes.",
+      );
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <section className="card">
-      <h2>Consultar alegação pela URL</h2>
-      <p className="muted">
-        {networkLabel === "Sepolia"
-          ? "Consulta pública na Sepolia; não é preciso conectar uma carteira."
-          : "Consulta no nó local para validação."}
-      </p>
+    <section className="card narrow">
+      <h2>Consultar uma URL</h2>
       <form onSubmit={search}>
         <div className="row">
           <input
@@ -92,29 +91,23 @@ export function ClaimTimeline({ hubAddress, provider, networkLabel, deploymentBl
             value={url}
             onChange={(e) => setUrl(e.target.value)}
           />
-          <button type="submit" disabled={loading || !url.trim()}>
-            {loading ? "Consultando..." : "Consultar"}
+          <button type="submit" className="primary" disabled={loading || !url.trim()}>
+            {loading ? "Consultando…" : "Consultar"}
           </button>
         </div>
       </form>
 
-      {error && <p className="warning" role="alert">{error}</p>}
+      {error && <p className="notice error" role="alert">{error}</p>}
       {result && (
         <div className="timeline-result" aria-live="polite">
-          <p className="muted">
-            URL canônica: <code>{result.canonical}</code>
-            <br />
-            contentHash: <code>{result.contentHash}</code>
-          </p>
           {!result.address ? (
-            <p className="muted">Nenhum caso encontrado para esta URL.</p>
+            <p className="notice">Este conteúdo ainda não foi checado por nenhuma agência.</p>
           ) : (
             <>
-              <p>
-                Caso: <code>{result.address}</code>
-              </p>
+              <VerdictSummary events={result.events} />
+              <h3>Histórico</h3>
               {result.events.length === 0 ? (
-                <p className="warning">O caso existe, mas não foram encontrados eventos para sua linha do tempo.</p>
+                <p className="notice warning">O caso existe, mas o histórico dele não foi encontrado na rede.</p>
               ) : (
                 <ol className="timeline-events">
                   {result.events.map((event) => (
@@ -129,13 +122,65 @@ export function ClaimTimeline({ hubAddress, provider, networkLabel, deploymentBl
               {result.claimReview ? (
                 <ClaimReviewExport review={result.claimReview} contentHash={result.contentHash} />
               ) : (
-                <p className="muted">Exportação ClaimReview disponível quando o caso for finalizado.</p>
+                null
               )}
             </>
           )}
+          <details className="technical">
+            <summary>Dados técnicos</summary>
+            <dl>
+              <dt>URL normalizada</dt>
+              <dd>
+                <code>{result.canonical}</code>
+              </dd>
+              <dt>Hash do conteúdo</dt>
+              <dd>
+                <code>{result.contentHash}</code>
+              </dd>
+              {result.address && (
+                <>
+                  <dt>Contrato do caso</dt>
+                  <dd>
+                    <code>{result.address}</code>
+                  </dd>
+                </>
+              )}
+            </dl>
+          </details>
         </div>
       )}
     </section>
+  );
+}
+
+/// Resposta direta para quem consultou: o veredito atual do conteudo, tirado dos eventos.
+function VerdictSummary({ events }) {
+  const last = (name) => events.filter((e) => e.name === name).at(-1);
+  const published = last("VerdictPublished");
+  const contested = last("VerdictContested");
+  const finalized = last("CaseFinalized");
+
+  let status;
+  let verdict = 0;
+  if (finalized) {
+    verdict = Number(finalized.args.finalVerdict);
+    status = `Encerrado · ${OUTCOMES[Number(finalized.args.outcome)]}`;
+  } else if (contested) {
+    verdict = Number(published?.args.verdict ?? 0);
+    status = "Contestado · em revisão";
+  } else if (published) {
+    verdict = Number(published.args.verdict);
+    status = "Publicado · aberto a contestação";
+  } else {
+    status = "Em checagem";
+  }
+
+  return (
+    <div className={`verdict-summary ${finalized ? "final" : ""}`}>
+      <span className="muted small">{finalized ? "Veredito final" : "Veredito atual"}</span>
+      <strong>{verdict ? VERDICTS[verdict] : "Aguardando veredito"}</strong>
+      <span className="small">{status}</span>
+    </div>
   );
 }
 
@@ -143,19 +188,21 @@ function describeEvent(event) {
   const args = event.args;
   switch (event.name) {
     case "ClaimSubmitted":
-      return `Autor ${short(args.author)} · snapshot ${args.snapshotCid}`;
+      return `Agência ${short(args.author)} registrou o conteúdo para checagem.`;
     case "VerdictPublished":
-      return `Agência ${short(args.agency)} · ${VERDICTS[Number(args.verdict)]} · relatório ${args.reportCid}`;
+      return `Agência ${short(args.agency)} publicou o veredito "${VERDICTS[Number(args.verdict)]}".`;
     case "VerdictContested":
-      return `Contestante ${short(args.contestant)} · caução ${formatEther(args.stake)} ETH · ${args.justificationCid}`;
+      return `Agência ${short(args.contestant)} contestou, com caução de ${formatEther(args.stake)} ETH.`;
     case "PanelJoined":
-      return `Revisor ${short(args.reviewer)} · ${args.panelCount} membro(s) no painel`;
+      return `Agência ${short(args.reviewer)} entrou no painel (${args.panelCount} no painel).`;
     case "ReviewVoteCast":
-      return `Revisor ${short(args.reviewer)} votou ${VERDICTS[Number(args.vote)]}`;
+      return `Agência ${short(args.reviewer)} votou "${VERDICTS[Number(args.vote)]}".`;
     case "CaseFinalized":
-      return `${OUTCOMES[Number(args.outcome)]} · veredito final ${VERDICTS[Number(args.finalVerdict)]}`;
+      return `Resultado: ${OUTCOMES[Number(args.outcome)]} · veredito final "${VERDICTS[Number(args.finalVerdict)]}".`;
     case "StakeSettled":
-      return `Valor liquidado: ${formatEther(args.amount)} ETH · ${OUTCOMES[Number(args.outcome)]}`;
+      return args.amount > 0n
+        ? `Caução de ${formatEther(args.amount)} ETH distribuída conforme o resultado.`
+        : "Encerrado sem caução a distribuir.";
     default:
       return "";
   }
@@ -176,8 +223,8 @@ function ClaimReviewExport({ review, contentHash }) {
 
   return (
     <details className="claim-review">
-      <summary>ClaimReview (schema.org, JSON-LD)</summary>
-      <button onClick={download}>Baixar JSON-LD</button>
+      <summary>Exportar veredito (ClaimReview, schema.org)</summary>
+      <button onClick={download}>Baixar arquivo JSON-LD</button>
       <pre>{json}</pre>
     </details>
   );
