@@ -424,8 +424,8 @@
         "apos o prazo de revisao, Entrar no painel e Votar ficam desabilitados com a explicacao",
         "dentro do prazo as tres acoes continuam habilitadas"
       ],
-      "observacao": "Origem: C12 do roteiro (02/dez). O formulario de contestacao tambem continua visivel em Published depois da janela, caminho plausivel para o ContestationWindowClosed relatado. O contrato continua sendo a autoridade sobre o prazo.",
-      "passes": false
+      "observacao": "Origem: C12 do roteiro (02/dez). O formulario de contestacao tambem continua visivel em Published depois da janela, caminho plausivel para o ContestationWindowClosed relatado. O contrato continua sendo a autoridade sobre o prazo. Implementada: frontend/src/lib/deadlines.js (mesmo limite do contrato, agora >= prazo) e CaseDetail.jsx; test/DeadlineActions.ts (2 testes). No browser local, Contestar e Entrar no painel ficaram desabilitados com a explicacao ao fim do prazo e habilitados dentro dele. ./init.sh passou com 120 testes.",
+      "passes": true
     }
   ]
 }

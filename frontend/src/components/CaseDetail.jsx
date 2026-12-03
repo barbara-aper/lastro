@@ -1,14 +1,17 @@
 // Pagina de um caso: dados do getSummary, painel com votos e as acoes do estado atual.
 // As acoes aparecem pelo estado, nao pelo papel da conta: se a conta nao puder agir, o
 // contrato reverte e a mensagem mostra o erro (util para validar as regras de acesso).
+// Acoes com prazo encerrado ficam desabilitadas com a explicacao (D31).
 import { useEffect, useState } from "react";
 import { formatEther, parseEther } from "ethers";
 import { OUTCOMES, STATES, State, VERDICTS, caseContract, formatTime } from "../lib/chain.js";
+import { CONTEST_CLOSED, REVIEW_CLOSED, closedDeadlines } from "../lib/deadlines.js";
 
 export function CaseDetail({ app, address, onClose }) {
   const { hub, wallet, version, send, labelOf, chainTime } = app;
   const claim = caseContract(address, wallet.signer);
   const [data, setData] = useState(null);
+  const now = useTickingTime(chainTime);
 
   useEffect(() => {
     let active = true;
@@ -31,6 +34,7 @@ export function CaseDetail({ app, address, onClose }) {
   if (!data) return null;
   const { summary: s, config, panel, votes, canFinalize, credits } = data;
   const state = Number(s.state);
+  const closed = closedDeadlines({ state, contestationEndsAt: s.contestationEndsAt, reviewDeadline: s.reviewDeadline, now });
 
   return (
     <section className="card case">
@@ -58,7 +62,7 @@ export function CaseDetail({ app, address, onClose }) {
         </dd>
         <dt>Fim da contestação</dt>
         <dd>
-          <Deadline at={s.contestationEndsAt} now={chainTime} active={state === State.Published} />
+          <Deadline at={s.contestationEndsAt} now={now} active={state === State.Published} />
         </dd>
         <dt>Contestante</dt>
         <dd>
@@ -67,7 +71,7 @@ export function CaseDetail({ app, address, onClose }) {
         </dd>
         <dt>Prazo da revisão</dt>
         <dd>
-          <Deadline at={s.reviewDeadline} now={chainTime} active={state === State.Contested || state === State.InReview} />
+          <Deadline at={s.reviewDeadline} now={now} active={state === State.Contested || state === State.InReview} />
         </dd>
         <dt>Painel</dt>
         <dd>
@@ -89,10 +93,20 @@ export function CaseDetail({ app, address, onClose }) {
       <h3>Ações</h3>
       {state === State.Open && <PublishForm onSend={(v, cid) => send("Publicar veredito", () => claim.publishVerdict(v, cid))} />}
       {state === State.Published && (
-        <ContestForm minStake={config.minStake} onSend={(cid, value) => send("Contestar", () => claim.contest(cid, { value }))} />
+        <ContestForm
+          minStake={config.minStake}
+          closed={closed.contest}
+          onSend={(cid, value) => send("Contestar", () => claim.contest(cid, { value }))}
+        />
       )}
-      {state === State.Contested && <button onClick={() => send("Entrar no painel", () => claim.joinPanel())}>Entrar no painel</button>}
-      {state === State.InReview && <VoteForm onSend={(v) => send("Votar", () => claim.castVote(v))} />}
+      {state === State.Contested && (
+        <button disabled={closed.review} onClick={() => send("Entrar no painel", () => claim.joinPanel())}>
+          Entrar no painel
+        </button>
+      )}
+      {state === State.InReview && <VoteForm closed={closed.review} onSend={(v) => send("Votar", () => claim.castVote(v))} />}
+      {closed.contest && <p className="muted">{CONTEST_CLOSED}</p>}
+      {closed.review && <p className="muted">{REVIEW_CLOSED}</p>}
       {canFinalize && (
         <button className="primary" onClick={() => send("Finalizar caso", () => hub.finalizeCase(s.contentHash))}>
           Finalizar caso (qualquer conta)
@@ -108,28 +122,23 @@ export function CaseDetail({ app, address, onClose }) {
   );
 }
 
+/// Relogio da cadeia estimado: parte do timestamp do ultimo bloco e anda um segundo por segundo
+/// ate chegar o proximo bloco, que o reancora.
+function useTickingTime(chainTime) {
+  const [now, setNow] = useState(Number(chainTime));
+  useEffect(() => {
+    setNow(Number(chainTime));
+    const timer = window.setInterval(() => setNow((t) => t + 1), 1_000);
+    return () => window.clearInterval(timer);
+  }, [chainTime]);
+  return now;
+}
+
 /// Prazo; no prazo que esta correndo, mostra quanto falta pelo relogio da cadeia.
 function Deadline({ at, now, active }) {
   const deadline = Number(at);
-  const chainTime = Number(now);
-  const [currentTime, setCurrentTime] = useState(chainTime);
-
-  useEffect(() => {
-    setCurrentTime(chainTime);
-    if (!active || deadline <= chainTime) return;
-
-    const timer = window.setInterval(() => {
-      setCurrentTime((current) => {
-        const next = Math.min(current + 1, deadline);
-        if (next === deadline) window.clearInterval(timer);
-        return next;
-      });
-    }, 1_000);
-    return () => window.clearInterval(timer);
-  }, [active, chainTime, deadline]);
-
   if (deadline === 0) return "—";
-  const left = Math.max(0, deadline - currentTime);
+  const left = Math.max(0, deadline - now);
   const minutes = String(Math.floor(left / 60)).padStart(2, "0");
   const seconds = String(left % 60).padStart(2, "0");
   return (
@@ -144,9 +153,9 @@ function Deadline({ at, now, active }) {
   );
 }
 
-function VerdictSelect({ value, onChange }) {
+function VerdictSelect({ value, onChange, disabled }) {
   return (
-    <select value={value} onChange={(e) => onChange(Number(e.target.value))}>
+    <select value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
       {VERDICTS.map((label, i) => i > 0 && <option key={i} value={i}>{label}</option>)}
     </select>
   );
@@ -164,26 +173,30 @@ function PublishForm({ onSend }) {
   );
 }
 
-function ContestForm({ minStake, onSend }) {
+function ContestForm({ minStake, closed, onSend }) {
   const [cid, setCid] = useState("");
   const [stake, setStake] = useState(formatEther(minStake));
   return (
     <div className="row">
-      <input placeholder="CID da justificativa" value={cid} onChange={(e) => setCid(e.target.value)} />
+      <input placeholder="CID da justificativa" value={cid} disabled={closed} onChange={(e) => setCid(e.target.value)} />
       <label>
-        Caução (ETH) <input value={stake} onChange={(e) => setStake(e.target.value)} />
+        Caução (ETH) <input value={stake} disabled={closed} onChange={(e) => setStake(e.target.value)} />
       </label>
-      <button onClick={() => onSend(cid, parseEther(stake || "0"))}>Contestar</button>
+      <button disabled={closed} onClick={() => onSend(cid, parseEther(stake || "0"))}>
+        Contestar
+      </button>
     </div>
   );
 }
 
-function VoteForm({ onSend }) {
+function VoteForm({ closed, onSend }) {
   const [verdict, setVerdict] = useState(1);
   return (
     <div className="row">
-      <VerdictSelect value={verdict} onChange={setVerdict} />
-      <button onClick={() => onSend(verdict)}>Votar</button>
+      <VerdictSelect value={verdict} onChange={setVerdict} disabled={closed} />
+      <button disabled={closed} onClick={() => onSend(verdict)}>
+        Votar
+      </button>
     </div>
   );
 }

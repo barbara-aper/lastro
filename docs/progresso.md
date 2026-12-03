@@ -4,6 +4,17 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 02/dez/2026 — Etapa 7, F42 ações com prazo encerrado
+
+**Feito**
+- Contestar (janela de contestação) e Entrar no painel e Votar (prazo de revisão) ficam desabilitados depois do prazo, com a explicação "Prazo encerrado: ... O caso já pode ser finalizado." (D31). Dentro do prazo continuam habilitados.
+- `frontend/src/lib/deadlines.js` decide com o mesmo limite do contrato (encerrado quando agora >= prazo). A página do caso usa um relógio estimado da cadeia (timestamp do último bloco, avançando segundo a segundo até o próximo bloco), que também alimenta a contagem regressiva. O contrato continua sendo a autoridade.
+- Nenhum contrato foi alterado; validação só no nó local.
+
+**Verificação:** `test/DeadlineActions.ts` (2 testes): limites exatos e caso real, em que o helper marca o prazo encerrado no mesmo instante em que o contrato reverte com `ContestationWindowClosed` e `ReviewDeadlinePassed`. No browser local, Contestar habilitado com "faltam 04:58" e desabilitado com a explicação após +5 min; Entrar no painel habilitado com "faltam 09:54" e desabilitado após +10 min; sem erros no console. `./init.sh` passou: build, typecheck, 120 testes e build do front.
+
+**Próximo passo:** Etapa 7 — F31 (export ClaimReview), depois F41 e F40.
+
 ## 02/dez/2026 — Etapa 7, F28 contagem regressiva dos prazos
 
 **Feito**
