@@ -11,10 +11,7 @@ export const LOCAL_RPC = "http://127.0.0.1:8545";
 export const SEPOLIA_CHAIN_ID = 11155111;
 export const SEPOLIA_READ_PROVIDER = new JsonRpcProvider("https://ethereum-sepolia-rpc.publicnode.com", SEPOLIA_CHAIN_ID);
 
-// Mesma ordem dos enums de contracts/Types.sol.
-export const VERDICTS = ["—", "Verdadeiro", "Falso", "Enganoso", "Fora de contexto", "Insustentável"];
-export const STATES = ["Aberto", "Publicado", "Contestado", "Em revisão", "Finalizado"];
-export const OUTCOMES = ["—", "Mantido", "Revertido", "Inconclusivo"];
+export { OUTCOMES, STATES, VERDICTS } from "./labels.js";
 export const State = { Open: 0, Published: 1, Contested: 2, InReview: 3, Finalized: 4 };
 
 /// Endereco do Hub na rede informada (undefined se nao houver deploy nela).

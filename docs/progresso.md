@@ -4,6 +4,18 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 02/dez/2026 — Etapa 7, F31 exportação ClaimReview
+
+**Feito**
+- A consulta por URL (F24) mostra, para caso finalizado, o painel "ClaimReview (schema.org, JSON-LD)" com o documento e o botão "Baixar JSON-LD" (`claimreview-<hash>.jsonld`). Antes da finalização, a dApp avisa que a exportação depende dela.
+- `frontend/src/lib/claim-review.js` monta o documento só com os eventos da linha do tempo e a URL canônica digitada (a URL não fica na cadeia): `itemReviewed.appearance.url` = URL canônica, `reviewRating.alternateName` = veredito final, `datePublished` = horário do bloco de `CaseFinalized`, `identifier` = contentHash e `reviewBody` com desfecho, veredito original, CID do relatório e endereço do caso. Na Sepolia, `url` aponta para o caso no Etherscan.
+- Autoria: a agência que publicou; se o painel reverteu, os revisores que votaram no veredito final. Não há escala numérica de `ratingValue` (o enum não é ordinal); só o rótulo textual.
+- Rótulos dos enums movidos para `frontend/src/lib/labels.js` (reexportados por `chain.js`) para o módulo rodar nos testes do Node.
+
+**Verificação:** `test/ClaimReview.ts` (3 testes): caso mantido sem contestação (veredito, autor, URL, data e JSON válido), caso revertido (veredito do painel e autoria dos revisores) e caso não finalizado (sem export). No browser local, a consulta de um caso finalizado exibiu o JSON-LD e o download gerou `application/ld+json`; sem erros no console. `./init.sh` passou: build, typecheck, 123 testes e build do front.
+
+**Próximo passo:** Etapa 7 — F41 e F40; depois Etapa 8.
+
 ## 02/dez/2026 — Etapa 7, F42 ações com prazo encerrado
 
 **Feito**

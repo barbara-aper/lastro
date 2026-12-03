@@ -53,6 +53,8 @@ code { font-size: 0.85em; }
 .timeline-events time { display: block; color: var(--muted); font-size: 0.85rem; }
 .timeline-events strong { display: block; margin-top: 2px; }
 .timeline-events p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.claim-review pre { max-height: 320px; overflow: auto; font-size: 0.8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.claim-review summary { cursor: pointer; margin-bottom: 8px; }
 .live-feed { list-style: none; margin: 0; padding: 0; }
 .live-feed li { border-top: 1px solid var(--border); padding: 8px 0; }
 .live-feed time { display: block; color: var(--muted); font-size: 0.85rem; }

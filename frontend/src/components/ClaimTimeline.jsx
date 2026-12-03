@@ -10,6 +10,7 @@ import {
   hubContract,
   short,
 } from "../lib/chain.js";
+import { buildClaimReview } from "../lib/claim-review.js";
 import { fetchTimelineEvents } from "../lib/timeline.js";
 
 const EVENT_TITLES = {
@@ -62,8 +63,12 @@ export function ClaimTimeline({ hubAddress, provider, networkLabel, deploymentBl
       }
 
       const claim = caseContract(address, provider);
-      const events = await fetchTimelineEvents({ hub, claim, provider, contentHash, deploymentBlock });
-      setResult({ canonical, contentHash, address, events });
+      const [events, { chainId }] = await Promise.all([
+        fetchTimelineEvents({ hub, claim, provider, contentHash, deploymentBlock }),
+        provider.getNetwork(),
+      ]);
+      const claimReview = buildClaimReview({ canonicalUrl: canonical, contentHash, claimCase: address, chainId, events });
+      setResult({ canonical, contentHash, address, events, claimReview });
     } catch (err) {
       setError(`Não foi possível consultar a linha do tempo: ${describeError(err)}`);
     } finally {
@@ -121,6 +126,11 @@ export function ClaimTimeline({ hubAddress, provider, networkLabel, deploymentBl
                   ))}
                 </ol>
               )}
+              {result.claimReview ? (
+                <ClaimReviewExport review={result.claimReview} contentHash={result.contentHash} />
+              ) : (
+                <p className="muted">Exportação ClaimReview disponível quando o caso for finalizado.</p>
+              )}
             </>
           )}
         </div>
@@ -149,4 +159,26 @@ function describeEvent(event) {
     default:
       return "";
   }
+}
+
+/// JSON-LD do ClaimReview (F31): mostra o documento e oferece o download do arquivo.
+function ClaimReviewExport({ review, contentHash }) {
+  const json = JSON.stringify(review, null, 2);
+
+  function download() {
+    const blob = new Blob([json], { type: "application/ld+json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `claimreview-${contentHash.slice(2, 10)}.jsonld`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  return (
+    <details className="claim-review">
+      <summary>ClaimReview (schema.org, JSON-LD)</summary>
+      <button onClick={download}>Baixar JSON-LD</button>
+      <pre>{json}</pre>
+    </details>
+  );
 }

@@ -299,7 +299,8 @@
       "responsavel": "A",
       "descricao": "Exportar o veredito no formato ClaimReview (schema.org, JSON-LD)",
       "verificacao": ["JSON-LD gerado para um caso finalizado com veredito, autor, URL e data"],
-      "passes": false
+      "observacao": "Na consulta por URL (F24), caso finalizado ganha o painel ClaimReview com o JSON-LD e o download (.jsonld). frontend/src/lib/claim-review.js monta o documento so com os eventos da linha do tempo e a URL canonica; test/ClaimReview.ts (3 testes: mantido, revertido e nao finalizado). Validado no browser local. ./init.sh passou com 123 testes.",
+      "passes": true
     },
     {
       "id": "F32",
