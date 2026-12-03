@@ -55,38 +55,68 @@ export function AgencyTable({ app }) {
         {ready ? "Ranking atualizado ao vivo por ReputationUpdated." : "Conectando ao ranking de reputação..."}
       </p>
       {error && <p className="warning" role="alert">{error}</p>}
-      <table>
-        <thead>
-          <tr>
-            <th>Agência</th>
-            <th>Situação</th>
-            <th>Reputação</th>
-            <th>Publicados</th>
-            <th>Mantidos</th>
-            <th>Revertidos</th>
-            <th>Revisões</th>
-            <th>Com a maioria</th>
-            <th>Desde</th>
-          </tr>
-        </thead>
-        <tbody>
-          {agencies.map((a) => (
-            <tr key={a.address}>
-              <td>{labelOf(a.address)}</td>
-              <td>{a.accredited ? "credenciada" : "descredenciada"}</td>
-              <td>
-                <strong>{String(a.reputation)}</strong>
-              </td>
-              <td>{String(a.verdictsPublished)}</td>
-              <td>{String(a.verdictsUpheld)}</td>
-              <td>{String(a.verdictsReverted)}</td>
-              <td>{String(a.reviewsDone)}</td>
-              <td>{String(a.reviewsWithMajority)}</td>
-              <td>{formatTime(a.accreditedAt)}</td>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Agência</th>
+              <th>Situação</th>
+              <th>Reputação</th>
+              <th>Publicados</th>
+              <th>Mantidos</th>
+              <th>Revertidos</th>
+              <th>Revisões</th>
+              <th>Com a maioria</th>
+              <th>Desde</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {agencies.map((a) => (
+              <tr key={a.address}>
+                <td>
+                  <AgencyAddress address={a.address} label={labelOf(a.address)} />
+                </td>
+                <td>{a.accredited ? "credenciada" : "descredenciada"}</td>
+                <td>
+                  <strong>{String(a.reputation)}</strong>
+                </td>
+                <td>{String(a.verdictsPublished)}</td>
+                <td>{String(a.verdictsUpheld)}</td>
+                <td>{String(a.verdictsReverted)}</td>
+                <td>{String(a.reviewsDone)}</td>
+                <td>{String(a.reviewsWithMajority)}</td>
+                <td>{formatTime(a.accreditedAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
+  );
+}
+
+/// Endereco completo da agencia com botao de copiar (F40). O rotulo "#n" so aparece no no local.
+function AgencyAddress({ address, label }) {
+  const [copied, setCopied] = useState(false);
+  const tag = label.startsWith("#") ? label.split(" ")[0] : "";
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1_500);
+    } catch {
+      window.prompt("Copie o endereço:", address);
+    }
+  }
+
+  return (
+    <span className="address">
+      {tag && <span className="muted">{tag} </span>}
+      <code>{address}</code>{" "}
+      <button className="copy" onClick={copy} aria-label={`Copiar endereço ${address}`}>
+        {copied ? "Copiado" : "Copiar"}
+      </button>
+    </span>
   );
 }

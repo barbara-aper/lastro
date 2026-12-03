@@ -40,6 +40,8 @@ dt { color: var(--muted); }
 dd { margin: 0; word-break: break-all; }
 dd ul { margin: 4px 0 0; padding-left: 18px; }
 code { font-size: 0.85em; }
+.copy { padding: 1px 6px; font-size: 0.75rem; margin-left: 4px; }
+.table-scroll { overflow-x: auto; }
 .muted { color: var(--muted); }
 .countdown { font-variant-numeric: tabular-nums; }
 .warning { background: var(--warn-bg); padding: 8px 12px; border-radius: 6px; }

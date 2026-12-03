@@ -30,7 +30,7 @@ entre 03 e 10/dez.
 | V | **Validação e domínio do código** (D26): deploy local com credenciamento das agências de teste; bancada em `frontend/` (React + Vite) que já é a base da dApp: carteira, painel do dono, lista de casos e todas as ações do caso, avanço de tempo só no nó local; roteiro de validação com cenários manuais e leitura cruzada dos contratos | 4+5 | executar o roteiro (os dois) | ✅ concluída pela dupla |
 | 🏁 | **Marco: ClaimCase congelado** (não muda mais até o deploy), decidido com base no roteiro executado | V | confirmação da dupla | ✅ acordado pela dupla |
 | 6 | Deploy na Sepolia com os scripts da Etapa V (D18) e a configuração da demo (D17), pelo RPC público da professora (D28); endereço no front e no README | V e marco | `PRIVATE_KEY` no keystore; 3 endereços com ETH de Sepolia; ok para o deploy | ✅ concluída |
-| 7 | dApp completa sobre a bancada da Etapa V (D22): consulta por URL com linha do tempo, feed e ranking ao vivo, alertas de contestação e de convocação, contagem regressiva, export ClaimReview, acabamento visual | V; endereço final da Etapa 6 | testar com MetaMask | ⏳ |
+| 7 | dApp completa sobre a bancada da Etapa V (D22): consulta por URL com linha do tempo, feed e ranking ao vivo, alertas de contestação e de convocação, contagem regressiva, export ClaimReview, acabamento visual | V; endereço final da Etapa 6 | testar com MetaMask | ✅ features prontas; falta o teste com MetaMask na Sepolia |
 | 8 | Fechamento: README (arquitetura, decisões, limitações, endereços, como rodar), hospedagem (D23), checklist da entrega, PR `raphael → main` | 7 | ativar hospedagem; abrir a PR | ⏳ |
 | 🏁 | **Marcos de entrega:** vídeo dos testes, envio do Forms até 03/dez 17h, agendamento e apresentação (D24) | 8 | dupla | ⏳ |
 

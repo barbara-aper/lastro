@@ -5,6 +5,7 @@ import addresses from "../contracts/addresses.json";
 import deploymentBlocks from "../contracts/deployment-blocks.json";
 import hubArtifact from "../contracts/FactCheckHub.json";
 import caseArtifact from "../contracts/ClaimCase.json";
+import { explainError } from "./errors.js";
 
 export const LOCAL_CHAIN_ID = 31337;
 export const LOCAL_RPC = "http://127.0.0.1:8545";
@@ -54,16 +55,23 @@ export async function increaseLocalTime(seconds) {
 // Erros dos dois contratos, para traduzir reverts em nomes legiveis.
 const errorsInterface = new Interface([...hubArtifact.abi, ...caseArtifact.abi].filter((f) => f.type === "error"));
 
-/// Mensagem curta para um erro de transacao: nome do erro customizado quando ha.
+/// Mensagem em portugues para um erro de transacao ou leitura (F41): decodifica o erro
+/// customizado pela ABI dos dois contratos e traduz em lib/errors.js.
 export function describeError(err) {
-  if (err?.revert?.name) return `${err.revert.name}(${err.revert.args.join(", ")})`;
+  return explainError(err, decodeRevert(err));
+}
+
+function decodeRevert(err) {
+  if (err?.revert?.name) return err.revert;
   const data = err?.data ?? err?.info?.error?.data?.data ?? err?.info?.error?.data;
   if (typeof data === "string" && data.startsWith("0x")) {
-    const parsed = errorsInterface.parseError(data);
-    if (parsed) return `${parsed.name}(${parsed.args.join(", ")})`;
+    try {
+      return errorsInterface.parseError(data);
+    } catch {
+      return null;
+    }
   }
-  if (err?.code === "ACTION_REJECTED") return "Transacao recusada na carteira.";
-  return err?.shortMessage ?? err?.message ?? String(err);
+  return null;
 }
 
 /// Endereco abreviado (0x1234…abcd).

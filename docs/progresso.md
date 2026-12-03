@@ -4,6 +4,18 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 02/dez/2026 — Etapa 7, F41 mensagens de erro e F40 endereços copiáveis
+
+**Feito**
+- F41: `frontend/src/lib/errors.js` dá uma frase em português, com causa e ação esperada, para cada um dos 26 erros customizados do Hub e do ClaimCase (o nome do erro fica entre parênteses, para a defesa e a depuração). Recusa na carteira, falha de rede e saldo insuficiente têm mensagens próprias. `describeError` (em `chain.js`) passa a usar essa tradução, então todas as telas que já mostravam erros ganham as frases.
+- F41: o painel do dono valida o endereço com `isAddress` antes de enviar; endereço inválido (inclusive nomes como `agencia.eth`, que o ethers tentaria resolver por ENS) mostra o aviso e desabilita Credenciar e Descredenciar.
+- F40: a tabela de agências mostra o endereço completo com botão Copiar (a tabela rola na horizontal dentro do cartão); o painel do dono tem um seletor "Agências registradas" que preenche o endereço para credenciar ou descredenciar.
+- Nenhum contrato foi alterado.
+
+**Verificação:** `test/ErrorMessages.ts` (4 testes): todo erro das duas ABIs tem tradução; reverts reais (`NotOwner`, `NotCurrentlyAccredited`, `ClaimAlreadyExists` com o endereço do caso, `WrongState` com o estado) saem traduzidos; recusa na carteira e falha de rede distintas; `isAddress` barra `agencia.eth`. No browser local, sem transações mineradas: `agencia.eth` barrado com os botões desabilitados; o seletor preencheu o endereço da #1; credenciar a #1 de novo mostrou "Esta agência já está credenciada… (AlreadyAccredited)"; Copiar colocou o endereço completo na área de transferência; sem erros no console. `./init.sh` passou: build, typecheck, 127 testes e build do front.
+
+**Próximo passo:** Etapa 8 — README final (F32), hospedagem (F33, D23), PR `raphael → main`; marcos de vídeo e Forms.
+
 ## 02/dez/2026 — Etapa 7, F31 exportação ClaimReview
 
 **Feito**

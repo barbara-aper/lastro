@@ -1,11 +1,30 @@
 // Painel do dono: credenciar, descredenciar e alterar a configuracao (vale para casos novos).
+// O endereco e validado antes da transacao (F41) e pode ser escolhido entre as agencias ja
+// registradas (F40).
 import { useEffect, useState } from "react";
-import { formatEther, parseEther } from "ethers";
+import { formatEther, isAddress, parseEther } from "ethers";
+import { loadAgencyRanking } from "../lib/reputation-ranking.js";
 
 export function OwnerPanel({ app }) {
-  const { hub, send, config } = app;
+  const { hub, send, config, version, labelOf } = app;
   const [agency, setAgency] = useState("");
   const [form, setForm] = useState(null);
+  const [registered, setRegistered] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    loadAgencyRanking(hub)
+      .then((ranking) => active && setRegistered(ranking))
+      .catch(() => active && setRegistered([]));
+    return () => {
+      active = false;
+    };
+  }, [hub.target, version]);
+
+  const trimmed = agency.trim();
+  const addressError =
+    trimmed && !isAddress(trimmed) ? "Endereço inválido: use o formato 0x seguido de 40 caracteres hexadecimais." : "";
+  const canSendAgency = trimmed !== "" && !addressError;
 
   // Formulario comeca com a configuracao vigente.
   useEffect(() => {
@@ -42,10 +61,28 @@ export function OwnerPanel({ app }) {
     <section className="card">
       <h2>Painel do dono</h2>
       <div className="row">
-        <input placeholder="Endereço da agência (0x...)" value={agency} onChange={(e) => setAgency(e.target.value)} />
-        <button onClick={() => send("Credenciar", () => hub.accreditAgency(agency))}>Credenciar</button>
-        <button onClick={() => send("Descredenciar", () => hub.revokeAgency(agency))}>Descredenciar</button>
+        <input
+          aria-label="Endereço da agência"
+          placeholder="Endereço da agência (0x...)"
+          value={agency}
+          onChange={(e) => setAgency(e.target.value)}
+        />
+        <select aria-label="Agências registradas" value="" onChange={(e) => setAgency(e.target.value)}>
+          <option value="">Agências registradas…</option>
+          {registered.map((a) => (
+            <option key={a.address} value={a.address}>
+              {labelOf(a.address)} · {a.accredited ? "credenciada" : "descredenciada"}
+            </option>
+          ))}
+        </select>
+        <button disabled={!canSendAgency} onClick={() => send("Credenciar", () => hub.accreditAgency(trimmed))}>
+          Credenciar
+        </button>
+        <button disabled={!canSendAgency} onClick={() => send("Descredenciar", () => hub.revokeAgency(trimmed))}>
+          Descredenciar
+        </button>
       </div>
+      {addressError && <p className="warning" role="alert">{addressError}</p>}
       {form && (
         <form className="row" onSubmit={saveConfig}>
           {field("contestationWindow", "Contestação (s)")}

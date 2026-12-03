@@ -397,8 +397,8 @@
         "botao de copiar coloca o endereco completo na area de transferencia",
         "painel do dono permite reaproveitar o endereco de uma agencia ja registrada para descredenciar"
       ],
-      "observacao": "Origem: validacao individual da Pessoa B (C12 do roteiro, 02/dez).",
-      "passes": false
+      "observacao": "Origem: validacao individual da Pessoa B (C12 do roteiro, 02/dez). Implementada: tabela de agencias com endereco completo e botao Copiar (rolagem horizontal so na tabela); painel do dono com seletor das agencias registradas que preenche o endereco. Validado no browser local (copia do endereco completo e preenchimento pelo seletor). ./init.sh passou com 127 testes.",
+      "passes": true
     },
     {
       "id": "F41",
@@ -411,8 +411,8 @@
         "cada erro customizado do Hub e do ClaimCase tem frase em portugues (ex.: NotOwner -> so o dono pode credenciar agencias)",
         "recusa na carteira e falha de rede aparecem com mensagens proprias, distintas de rejeicao do contrato"
       ],
-      "observacao": "Origem: C12 do roteiro (02/dez). describeError em frontend/src/lib/chain.js ja decodifica o nome do erro; falta a traducao e a validacao previa.",
-      "passes": false
+      "observacao": "Origem: C12 do roteiro (02/dez). describeError em frontend/src/lib/chain.js ja decodifica o nome do erro; falta a traducao e a validacao previa. Implementada: frontend/src/lib/errors.js traduz os 26 erros customizados (causa + acao, com o nome do erro entre parenteses), recusa na carteira, falha de rede e saldo insuficiente; describeError em chain.js usa essa traducao. Painel do dono valida com isAddress e desabilita os botoes. test/ErrorMessages.ts (4 testes). Validado no browser local (agencia.eth barrado; AlreadyAccredited traduzido). ./init.sh passou com 127 testes.",
+      "passes": true
     },
     {
       "id": "F42",
