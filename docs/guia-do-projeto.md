@@ -188,6 +188,6 @@ Contadores de `AgencyInfo`:
 
 - Setup e checagem completa: `./init.sh` (instala dependências, compila, faz typecheck e roda os testes).
 - Testes: `npx hardhat test`. Typecheck: `npx hardhat build && npx tsc --noEmit`.
-- Testes em TypeScript (Mocha + Chai + ethers), **em português**. Contratos auxiliares de teste ficam em `test/*.sol`.
+- Testes em TypeScript (Mocha + Chai + ethers), **em português**. Os testes dos contratos ficam em `test/contratos/`, os da lógica da dApp em `test/dapp/` (um arquivo por módulo de `frontend/src/lib/` ou `shared/`) e os contratos auxiliares em `test/*.sol`. Cada teste cobre uma regra; casos parecidos ficam no mesmo teste, em vez de um teste por variação (D33).
 - `artifacts/`, `cache/` e `types/` são gerados pelo build e não vão para o git.
 - Ao terminar uma feature: marcar `"passes": true` em `feature_list.json` (só com os testes passando) e registrar a sessão em `docs/progresso.md`.

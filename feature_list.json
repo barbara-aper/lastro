@@ -23,7 +23,7 @@
       "area": "infra",
       "responsavel": "A",
       "descricao": "Teste que garante FactCheckHub e ClaimCase abaixo de 24 KB (EIP-170)",
-      "verificacao": ["test/BytecodeSize.ts passa"],
+      "verificacao": ["test/contratos/BytecodeSize.ts passa"],
       "passes": true
     },
     {
@@ -32,7 +32,7 @@
       "area": "hub",
       "responsavel": "A",
       "descricao": "Modifiers do Hub: onlyOwner, onlyAccredited, caseExists",
-      "verificacao": ["reverts NotOwner, NotAccreditedAgency e ClaimNotFound testados em test/FactCheckHub.admin.ts"],
+      "verificacao": ["reverts NotOwner (test/contratos/FactCheckHub.admin.ts), NotAccreditedAgency (FactCheckHub.claims.ts) e ClaimNotFound (FactCheckHub.finalize.ts) testados"],
       "passes": true
     },
     {
@@ -69,7 +69,7 @@
       "area": "claimcase",
       "responsavel": "B",
       "descricao": "Ciclo do caso: publishVerdict, contest, joinPanel, castVote, com os 9 modifiers",
-      "verificacao": ["testes de acesso, estado, prazos e eventos em test/ClaimCase.ts"],
+      "verificacao": ["testes de acesso, estado, prazos e eventos em test/contratos/ClaimCase.ts"],
       "passes": true
     },
     {
@@ -299,7 +299,7 @@
       "responsavel": "A",
       "descricao": "Exportar o veredito no formato ClaimReview (schema.org, JSON-LD)",
       "verificacao": ["JSON-LD gerado para um caso finalizado com veredito, autor, URL e data"],
-      "observacao": "Na consulta por URL (F24), caso finalizado ganha o painel ClaimReview com o JSON-LD e o download (.jsonld). frontend/src/lib/claim-review.js monta o documento so com os eventos da linha do tempo e a URL canonica; test/ClaimReview.ts (3 testes: mantido, revertido e nao finalizado). Validado no browser local. ./init.sh passou com 123 testes.",
+      "observacao": "Na consulta por URL (F24), caso finalizado ganha o painel ClaimReview com o JSON-LD e o download (.jsonld). frontend/src/lib/claim-review.js monta o documento so com os eventos da linha do tempo e a URL canonica; test/dapp/claim-review.ts. Validado no browser local. ./init.sh passou com 123 testes.",
       "passes": true
     },
     {
@@ -411,7 +411,7 @@
         "cada erro customizado do Hub e do ClaimCase tem frase em portugues (ex.: NotOwner -> so o dono pode credenciar agencias)",
         "recusa na carteira e falha de rede aparecem com mensagens proprias, distintas de rejeicao do contrato"
       ],
-      "observacao": "Origem: C12 do roteiro (02/dez). describeError em frontend/src/lib/chain.js ja decodifica o nome do erro; falta a traducao e a validacao previa. Implementada: frontend/src/lib/errors.js traduz os 26 erros customizados (causa + acao, com o nome do erro entre parenteses), recusa na carteira, falha de rede e saldo insuficiente; describeError em chain.js usa essa traducao. Painel do dono valida com isAddress e desabilita os botoes. test/ErrorMessages.ts (4 testes). Validado no browser local (agencia.eth barrado; AlreadyAccredited traduzido). ./init.sh passou com 127 testes.",
+      "observacao": "Origem: C12 do roteiro (02/dez). describeError em frontend/src/lib/chain.js ja decodifica o nome do erro; falta a traducao e a validacao previa. Implementada: frontend/src/lib/errors.js traduz os 26 erros customizados (causa + acao, com o nome do erro entre parenteses), recusa na carteira, falha de rede e saldo insuficiente; describeError em chain.js usa essa traducao. Painel do dono valida com isAddress e desabilita os botoes. test/dapp/errors.ts. Validado no browser local (agencia.eth barrado; AlreadyAccredited traduzido). ./init.sh passou com 127 testes.",
       "passes": true
     },
     {
@@ -425,7 +425,7 @@
         "apos o prazo de revisao, Entrar no painel e Votar ficam desabilitados com a explicacao",
         "dentro do prazo as tres acoes continuam habilitadas"
       ],
-      "observacao": "Origem: C12 do roteiro (02/dez). O formulario de contestacao tambem continua visivel em Published depois da janela, caminho plausivel para o ContestationWindowClosed relatado. O contrato continua sendo a autoridade sobre o prazo. Implementada: frontend/src/lib/deadlines.js (mesmo limite do contrato, agora >= prazo) e CaseDetail.jsx; test/DeadlineActions.ts (2 testes). No browser local, Contestar e Entrar no painel ficaram desabilitados com a explicacao ao fim do prazo e habilitados dentro dele. ./init.sh passou com 120 testes.",
+      "observacao": "Origem: C12 do roteiro (02/dez). O formulario de contestacao tambem continua visivel em Published depois da janela, caminho plausivel para o ContestationWindowClosed relatado. O contrato continua sendo a autoridade sobre o prazo. Implementada: frontend/src/lib/deadlines.js (mesmo limite do contrato, agora >= prazo) e CaseDetail.jsx; test/dapp/deadlines.ts. No browser local, Contestar e Entrar no painel ficaram desabilitados com a explicacao ao fim do prazo e habilitados dentro dele. ./init.sh passou com 120 testes.",
       "passes": true
     }
   ]

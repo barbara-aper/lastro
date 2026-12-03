@@ -4,6 +4,18 @@
 > como foi verificado e qual é o próximo passo. O estado de cada feature fica em
 > [`../feature_list.json`](../feature_list.json).
 
+## 03/dez/2026 — Revisão da suíte de testes (127 → 50)
+
+**Feito**
+- Testes reorganizados espelhando o código: `test/contratos/` (BytecodeSize, ClaimCase, FactCheckHub.admin/claims/finalize) e `test/dapp/` (um arquivo por módulo de `frontend/src/lib/` e `shared/`). Os `describe` têm prefixo pela camada (`ClaimCase ·`, `FactCheckHub ·`, `dApp ·`) e os nomes dos testes dizem a regra verificada.
+- Cortes e consolidações (D33): as 10 configurações inválidas viraram 1 teste (construtor e `setConfig`); os 4 `NotOwner` viraram 1; a paginação passou de 15 para 3; os 4 testes de `canFinalize` viraram 2; a apuração, a divisão da caução e o saque, que eram testados no ClaimCase com mock e de novo com o Hub real, ficaram só na integração; os 3 inconclusivos viraram 1 teste com três cenários; a URL canônica passou de 10 para 3 (tabela de regras); `waitFor` duplicado em 3 arquivos foi para `test/helpers/fixtures.ts`; o teste de `isAddress` (que testava o ethers, não a dApp) saiu.
+- Novo: teste de reentrância no saque. `test/MaliciousContestant.sol` substitui o `RejectingClaimCaseReceiver.sol` e cobre tanto o destinatário que recusa ETH quanto o que tenta sacar de novo dentro do saque (`ReentrantWithdrawal`).
+- Nenhum contrato nem código da dApp foi alterado.
+
+**Verificação:** `npx hardhat test --coverage` antes e depois: ClaimCase 98,70% → 99,35% de linhas e Hub 100% → 100%; a única linha descoberta é `PanelIsFull`, inalcançável. Todo erro customizado alcançável aparece em algum teste. `./init.sh` passou: build, typecheck, 50 testes e build do front. Sob `--coverage`, o teste de bytecode falha por causa da instrumentação (documentado no arquivo).
+
+**Próximo passo:** gravar o vídeo dos testes (F34) e seguir para a Etapa 8 (README, hospedagem, PR, Forms).
+
 ## 02/dez/2026 — Etapa 7, F41 mensagens de erro e F40 endereços copiáveis
 
 **Feito**
